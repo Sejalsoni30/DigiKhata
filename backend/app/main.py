@@ -32,6 +32,8 @@ if __name__ == "__main__" and (__package__ is None or __package__ == ""):
     )
 
 import logging
+import os
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -50,11 +52,34 @@ logging.basicConfig(
 logger = logging.getLogger("digikhata.app")
 
 
+_bootstrapped_dbs: set[str] = set()
+_bootstrap_lock = threading.Lock()
+
+
+def _ensure_db_ready() -> None:
+    db_key = str(settings.database_path)
+    if db_key in _bootstrapped_dbs:
+        return
+    with _bootstrap_lock:
+        if db_key not in _bootstrapped_dbs:
+            init_db()
+            seed_if_empty()
+            _bootstrapped_dbs.add(db_key)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_db()
-    seed_if_empty()
+    _ensure_db_ready()
     yield
+
+
+def _allowed_origins() -> list[str]:
+    origins = [settings.frontend_origin, "http://127.0.0.1:5173", "http://localhost:5173"]
+    for env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        host = os.environ.get(env_key, "").strip()
+        if host:
+            origins.append(f"https://{host}")
+    return list(dict.fromkeys(origins))
 
 
 app = FastAPI(
@@ -66,11 +91,17 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_origin, "http://127.0.0.1:5173", "http://localhost:5173"],
+    allow_origins=_allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def ensure_db_middleware(request: Request, call_next):
+    _ensure_db_ready()
+    return await call_next(request)
 
 
 @app.exception_handler(Exception)

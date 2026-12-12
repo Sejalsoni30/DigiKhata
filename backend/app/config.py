@@ -16,10 +16,12 @@ logger = logging.getLogger("digikhata.config")
 
 
 def _resolve_db_path() -> Path:
-    raw = os.environ.get("DATABASE_PATH", "./data/digikhata.db").strip() or "./data/digikhata.db"
+    default_path = "/tmp/digikhata.db" if os.environ.get("VERCEL") else "./data/digikhata.db"
+    raw = os.environ.get("DATABASE_PATH", "").strip() or default_path
     path = Path(raw)
     if not path.is_absolute():
-        path = (BASE_DIR / path).resolve()
+        base = Path("/tmp") if os.environ.get("VERCEL") else BASE_DIR
+        path = (base / path).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -41,7 +43,10 @@ class Settings:
         self.database_path: Path = _resolve_db_path()
         self.session_secret: str = _load_session_secret()
         self.cookie_name: str = "digikhata_session"
-        self.cookie_secure: bool = os.environ.get("COOKIE_SECURE", "false").lower() == "true"
+        cookie_secure_raw = os.environ.get("COOKIE_SECURE", "").strip().lower()
+        self.cookie_secure: bool = (
+            cookie_secure_raw == "true" if cookie_secure_raw else bool(os.environ.get("VERCEL"))
+        )
         self.session_ttl_seconds: int = int(os.environ.get("SESSION_TTL_SECONDS", str(60 * 60 * 24 * 7)))
         self.frontend_origin: str = os.environ.get("FRONTEND_ORIGIN", "http://localhost:5173").strip()
 

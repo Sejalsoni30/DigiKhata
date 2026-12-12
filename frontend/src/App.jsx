@@ -4,11 +4,17 @@ import {
   BookOpenCheck,
   Bot,
   Brain,
+  Cloud,
   LayoutDashboard,
   LogOut,
   MessageSquarePlus,
 } from "lucide-react";
 import { apiRequest } from "./api/client";
+import {
+  signOutFirebase,
+  subscribeToFirebaseAuth,
+  syncDashboardToFirestore,
+} from "./lib/firebase";
 import LoginScreen from "./components/LoginScreen";
 import ReminderModal from "./components/ReminderModal";
 import StatusBanner from "./components/StatusBanner";
@@ -42,6 +48,8 @@ function parseRoute(pathname) {
 export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [user, setUser] = useState(null);
+  const [firebaseUser, setFirebaseUser] = useState(null);
+  const [cloudSync, setCloudSync] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [dashboard, setDashboard] = useState(null);
   const [reminder, setReminder] = useState(null);
@@ -65,6 +73,31 @@ export default function App() {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => {
+    return subscribeToFirebaseAuth((fbUser) => {
+      setFirebaseUser(fbUser);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!user || !firebaseUser?.uid || !dashboard) {
+      setCloudSync(null);
+      return;
+    }
+    let cancelled = false;
+    syncDashboardToFirestore(firebaseUser.uid, user, dashboard).then((res) => {
+      if (cancelled) return;
+      if (res.synced) {
+        setCloudSync({ status: "synced", label: "Firestore synced" });
+      } else if (res.reason && res.reason !== "not_signed_in") {
+        setCloudSync({ status: "notice", label: "Firestore setup pending" });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboard, user, firebaseUser?.uid]);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -118,6 +151,7 @@ export default function App() {
     setDemoError("");
     setDemoLoading(true);
     try {
+      await signOutFirebase().catch(() => {});
       const demoUser = await apiRequest("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({
@@ -135,10 +169,14 @@ export default function App() {
 
   async function handleLogout() {
     try {
-      await apiRequest("/api/auth/logout", { method: "POST" });
+      await Promise.allSettled([
+        apiRequest("/api/auth/logout", { method: "POST" }),
+        signOutFirebase(),
+      ]);
     } finally {
       setUser(null);
       setDashboard(null);
+      setCloudSync(null);
       navigate("/login");
     }
   }
@@ -149,6 +187,7 @@ export default function App() {
         ? "sunita@provision-demo.in"
         : "ramesh@kirana-demo.in";
     try {
+      await signOutFirebase().catch(() => {});
       const nextUser = await apiRequest("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email: targetEmail, password: "demo1234" }),
@@ -257,6 +296,18 @@ export default function App() {
           <div className="px-2 pb-1 text-[11px] text-stone-500">
             <div className="truncate font-semibold text-stone-800">{user.name}</div>
             <div className="truncate font-mono text-[10px]">space: user_{user.id}</div>
+            {cloudSync && (
+              <div
+                className={`mt-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                  cloudSync.status === "synced"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-700"
+                }`}
+              >
+                <Cloud className="h-3 w-3" />
+                {cloudSync.label}
+              </div>
+            )}
           </div>
           {(user.email === "ramesh@kirana-demo.in" || user.email === "sunita@provision-demo.in") && (
             <button
@@ -325,6 +376,7 @@ export default function App() {
           {route.view === "customer" ? (
             <CustomerDetailPage
               customerId={route.customerId}
+              firebaseUid={firebaseUser?.uid || null}
               onBack={() => navigate("/dashboard")}
               onOpenReminder={handleOpenReminder}
               onChanged={loadDashboard}
@@ -339,7 +391,11 @@ export default function App() {
           ) : route.view === "assistant" ? (
             <AssistantPage onWarning={setWarning} />
           ) : route.view === "memory" ? (
-            <MemoryPage onDataCleared={loadDashboard} onWarning={setWarning} />
+            <MemoryPage
+              firebaseUid={firebaseUser?.uid || null}
+              onDataCleared={loadDashboard}
+              onWarning={setWarning}
+            />
           ) : (
             <DashboardPage
               dashboard={dashboard}

@@ -8,9 +8,11 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { apiRequest, formatDateTime, formatINR } from "../api/client";
+import { syncCustomerDetailToFirestore } from "../lib/firebase";
 
 export default function CustomerDetailPage({
   customerId,
+  firebaseUid,
   onBack,
   onOpenReminder,
   onChanged,
@@ -33,6 +35,9 @@ export default function CustomerDetailPage({
     try {
       const data = await apiRequest(`/api/customers/${customerId}`);
       setDetail(data);
+      if (firebaseUid) {
+        syncCustomerDetailToFirestore(firebaseUid, data);
+      }
     } catch (err) {
       setError(err.message);
     } finally {

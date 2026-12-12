@@ -11,11 +11,21 @@ class LoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=200)
 
 
+class FirebaseAuthRequest(BaseModel):
+    id_token: str = Field(..., min_length=10, max_length=8192)
+    shop_name: Optional[str] = Field(default=None, max_length=120)
+
+
 class ShopkeeperOut(BaseModel):
     id: int
     email: str
     name: str
     shop_name: str
+
+
+class FirebaseAuthOut(ShopkeeperOut):
+    auth_provider: str = "firebase"
+    is_new_user: bool = False
 
 
 class ExtractedItem(BaseModel):

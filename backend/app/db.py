@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS shopkeepers (
     name TEXT NOT NULL,
     shop_name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
+    firebase_uid TEXT,
     created_at TEXT NOT NULL
 );
 
@@ -131,6 +132,16 @@ def init_db(db_path: Optional[Path] = None) -> None:
     """Create all tables and indexes if they do not exist."""
     with get_db(db_path) as conn:
         conn.executescript(SCHEMA_SQL)
+        cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(shopkeepers)").fetchall()
+        }
+        if "firebase_uid" not in cols:
+            conn.execute("ALTER TABLE shopkeepers ADD COLUMN firebase_uid TEXT")
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_shopkeepers_firebase_uid "
+            "ON shopkeepers(firebase_uid) WHERE firebase_uid IS NOT NULL"
+        )
 
 
 def compute_customer_balance(

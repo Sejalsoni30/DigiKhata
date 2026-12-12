@@ -53,6 +53,9 @@ class Settings:
         # Geniffy API key is kept strictly server-side and never logged.
         self.geniffy_api_key: str = os.environ.get("GENIFFY_API_KEY", "").strip()
 
+        # Firebase project ID for verifying Firebase ID tokens on backend
+        self.firebase_project_id: str = os.environ.get("FIREBASE_PROJECT_ID", "").strip()
+
         # Optional LLM configuration
         self.llm_provider: str = os.environ.get("LLM_PROVIDER", "auto").strip().lower()
         self.llm_model: str = os.environ.get("LLM_MODEL", "").strip()

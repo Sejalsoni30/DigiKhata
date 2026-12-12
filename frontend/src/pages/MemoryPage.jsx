@@ -10,10 +10,11 @@ import {
   X,
 } from "lucide-react";
 import { apiRequest, formatDateTime } from "../api/client";
+import { clearShopFirestore } from "../lib/firebase";
 
 const QUICK_RECALL_CHIPS = ["Sharma", "Rekha", "payment", "atta"];
 
-export default function MemoryPage({ onDataCleared, onWarning }) {
+export default function MemoryPage({ firebaseUid, onDataCleared, onWarning }) {
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
   const [memData, setMemData] = useState(null);
@@ -84,14 +85,16 @@ export default function MemoryPage({ onDataCleared, onWarning }) {
         method: "POST",
         body: JSON.stringify({ confirmation: forgetInput }),
       });
+      const fsResult = firebaseUid ? await clearShopFirestore(firebaseUid) : null;
       setShowForgetModal(false);
       setForgetInput("");
+      const cloudNote = fsResult?.cleared ? " Cloud Firestore mirror cleared." : "";
       setStatusMsg(
         `Cleared local khata data (${res.sqlite_deleted?.customers ?? 0} customers removed) ${
           res.geniffy_cleared
             ? `and erased Geniffy space "${res.space}".`
             : `(Geniffy notice: ${res.memory_warning || "skipped"}).`
-        }`
+        }${cloudNote}`
       );
       await loadMemory("");
       if (onDataCleared) await onDataCleared();

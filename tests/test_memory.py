@@ -261,11 +261,78 @@ def test_ledger_balance_computation() -> tuple[bool, str]:
             settings.llm_provider = orig_llm
 
 
+def test_firebase_auth_token_exchange() -> tuple[bool, str]:
+    """Verify POST /api/auth/firebase rejects invalid tokens and provisions an isolated shopkeeper + cookie."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db_path = Path(tmpdir) / "firebase_auth_test.db"
+        from app.config import settings
+        from app.db import init_db
+        from app.seed import seed_if_empty
+        from app.main import app
+        from fastapi.testclient import TestClient
+
+        orig_db = settings.database_path
+        orig_llm = settings.llm_provider
+        settings.database_path = db_path
+        settings.llm_provider = "fallback"
+        try:
+            init_db(db_path)
+            seed_if_empty()
+
+            with TestClient(app) as client:
+                bad = client.post(
+                    "/api/auth/firebase",
+                    json={"id_token": "not-a-valid-jwt-token"},
+                )
+                assert bad.status_code == 401, f"Expected 401 for bad token, got {bad.status_code}"
+
+                fake_claims = {
+                    "user_id": "fb_uid_demo_google_1",
+                    "sub": "fb_uid_demo_google_1",
+                    "email": "meena.store@gmail.com",
+                    "email_verified": True,
+                    "name": "Meena Gupta",
+                }
+                with patch(
+                    "app.routers.auth_router._verify_firebase_token",
+                    return_value=fake_claims,
+                ):
+                    first = client.post(
+                        "/api/auth/firebase",
+                        json={"id_token": "mock.valid.firebase.jwt", "shop_name": "Meena Provision"},
+                    )
+                    assert first.status_code == 200, first.text
+                    data1 = first.json()
+                    assert data1["is_new_user"] is True
+                    assert data1["shop_name"] == "Meena Provision"
+                    assert data1["id"] > 2
+
+                    sess = client.get("/api/auth/session")
+                    assert sess.status_code == 200
+                    assert sess.json()["authenticated"] is True
+                    assert sess.json()["user"]["id"] == data1["id"]
+
+                    second = client.post(
+                        "/api/auth/firebase",
+                        json={"id_token": "mock.valid.firebase.jwt"},
+                    )
+                    assert second.status_code == 200, second.text
+                    data2 = second.json()
+                    assert data2["is_new_user"] is False
+                    assert data2["id"] == data1["id"]
+
+            return True, "Invalid Firebase tokens rejected (401); valid claims provisioned isolated shopkeeper & cookie."
+        finally:
+            settings.database_path = orig_db
+            settings.llm_provider = orig_llm
+
+
 def main() -> int:
     tests = [
         ("test_geniffy_roundtrip_and_cleanup", test_geniffy_roundtrip_and_cleanup),
         ("test_space_isolation_no_override", test_space_isolation_no_override),
         ("test_ledger_balance_computation", test_ledger_balance_computation),
+        ("test_firebase_auth_token_exchange", test_firebase_auth_token_exchange),
     ]
 
     all_passed = True

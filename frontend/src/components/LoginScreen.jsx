@@ -1,17 +1,67 @@
 import { useState } from "react";
-import { ArrowLeft, BookOpenCheck, Lock, Sparkles } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, Lock, Sparkles, Store } from "lucide-react";
 import { apiRequest } from "../api/client";
+import {
+  getFirebaseFriendlyError,
+  isFirebaseConfigured,
+  registerWithFirebaseEmail,
+  signInWithFirebaseEmail,
+  signInWithGooglePopup,
+  signOutFirebase,
+} from "../lib/firebase";
+
+const DEMO_EMAILS = new Set([
+  "ramesh@kirana-demo.in",
+  "sunita@provision-demo.in",
+]);
+
+function GoogleMark() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.3 0 6.08-1.09 8.105-2.96l-3.88-3.05c-1.09.74-2.49 1.18-4.225 1.18-3.24 0-5.98-2.19-6.96-5.14H1.03v3.14C3.04 21.18 7.21 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.04 14.03a7.17 7.17 0 0 1 0-4.06V6.83H1.03a11.99 11.99 0 0 0 0 10.34l4.01-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.83c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.04 2.82 1.03 6.83l4.01 3.14c.98-2.95 3.72-5.14 6.96-5.14Z"
+      />
+    </svg>
+  );
+}
 
 export default function LoginScreen({ onSuccess, onBackHome }) {
+  const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [shopName, setShopName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function submitLogin(targetEmail, targetPassword) {
+  async function exchangeFirebaseToken(idToken, customShopName = "") {
+    const user = await apiRequest("/api/auth/firebase", {
+      method: "POST",
+      body: JSON.stringify({
+        id_token: idToken,
+        shop_name: customShopName.trim() || null,
+      }),
+    });
+    await onSuccess(user);
+  }
+
+  async function submitDemoLogin(targetEmail, targetPassword) {
     setError("");
     setLoading(true);
     try {
+      await signOutFirebase().catch(() => {});
       const user = await apiRequest("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email: targetEmail, password: targetPassword }),
@@ -24,15 +74,65 @@ export default function LoginScreen({ onSuccess, onBackHome }) {
     }
   }
 
-  function handleSubmit(e) {
+  async function handleGoogleLogin() {
+    setError("");
+    setLoading(true);
+    try {
+      const { idToken } = await signInWithGooglePopup();
+      await exchangeFirebaseToken(idToken);
+    } catch (err) {
+      setError(getFirebaseFriendlyError(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSubmit(e) {
     e.preventDefault();
-    submitLogin(email, password);
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (mode === "signin" && DEMO_EMAILS.has(normalizedEmail)) {
+      await submitDemoLogin(normalizedEmail, password);
+      return;
+    }
+
+    setError("");
+    setLoading(true);
+    try {
+      if (isFirebaseConfigured) {
+        if (mode === "signup") {
+          const { idToken } = await registerWithFirebaseEmail(
+            normalizedEmail,
+            password,
+            shopName
+          );
+          await exchangeFirebaseToken(idToken, shopName);
+        } else {
+          const { idToken } = await signInWithFirebaseEmail(
+            normalizedEmail,
+            password
+          );
+          await exchangeFirebaseToken(idToken);
+        }
+      } else {
+        const user = await apiRequest("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email: normalizedEmail, password }),
+        });
+        await onSuccess(user);
+      }
+    } catch (err) {
+      setError(getFirebaseFriendlyError(err));
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleDemoShortcut(demoEmail = "ramesh@kirana-demo.in") {
+    setMode("signin");
     setEmail(demoEmail);
     setPassword("demo1234");
-    submitLogin(demoEmail, "demo1234");
+    submitDemoLogin(demoEmail, "demo1234");
   }
 
   return (
@@ -54,10 +154,84 @@ export default function LoginScreen({ onSuccess, onBackHome }) {
             <BookOpenCheck className="h-6 w-6" />
           </div>
           <h1 className="mt-3 text-xl font-bold tracking-tight text-stone-900">DigiKhata</h1>
-          <p className="mt-1 text-xs text-stone-500">Sign in to manage your shop khata</p>
+          <p className="mt-1 text-xs text-stone-500">
+            {mode === "signup"
+              ? "Create your digital khata shop account"
+              : "Sign in to manage your shop khata"}
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        {isFirebaseConfigured && (
+          <div className="mt-5">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleGoogleLogin}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-stone-300 bg-white py-2.5 text-sm font-semibold text-stone-800 shadow-xs transition hover:bg-stone-50 disabled:opacity-60"
+            >
+              <GoogleMark />
+              Login with Google
+            </button>
+
+            <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-stone-400">
+              <div className="h-px flex-1 bg-stone-200" />
+              <span>or with email</span>
+              <div className="h-px flex-1 bg-stone-200" />
+            </div>
+          </div>
+        )}
+
+        {isFirebaseConfigured && (
+          <div className="grid grid-cols-2 rounded-xl bg-stone-100 p-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signin");
+                setError("");
+              }}
+              className={`rounded-lg py-1.5 transition ${
+                mode === "signin"
+                  ? "bg-white text-stone-900 shadow-xs"
+                  : "text-stone-500 hover:text-stone-800"
+              }`}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signup");
+                setError("");
+              }}
+              className={`rounded-lg py-1.5 transition ${
+                mode === "signup"
+                  ? "bg-white text-stone-900 shadow-xs"
+                  : "text-stone-500 hover:text-stone-800"
+              }`}
+            >
+              Create account
+            </button>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+          {mode === "signup" && (
+            <div>
+              <label className="block text-xs font-semibold text-stone-700">Shop Name</label>
+              <div className="relative mt-1.5">
+                <input
+                  type="text"
+                  required
+                  value={shopName}
+                  onChange={(e) => setShopName(e.target.value)}
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 pr-10 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                  placeholder="e.g. Verma Kirana Store"
+                />
+                <Store className="absolute right-3 top-3 h-4 w-4 text-stone-400" />
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-semibold text-stone-700">Email</label>
             <input
@@ -66,7 +240,9 @@ export default function LoginScreen({ onSuccess, onBackHome }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-              placeholder="ramesh@kirana-demo.in"
+              placeholder={
+                mode === "signup" ? "you@yourshop.in" : "ramesh@kirana-demo.in"
+              }
             />
           </div>
 
@@ -76,10 +252,15 @@ export default function LoginScreen({ onSuccess, onBackHome }) {
               <input
                 type="password"
                 required
+                minLength={mode === "signup" ? 6 : 1}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 pr-10 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                placeholder="Enter your password"
+                placeholder={
+                  mode === "signup"
+                    ? "At least 6 characters"
+                    : "Enter your password"
+                }
               />
               <Lock className="absolute right-3 top-3 h-4 w-4 text-stone-400" />
             </div>
@@ -96,7 +277,13 @@ export default function LoginScreen({ onSuccess, onBackHome }) {
             disabled={loading}
             className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60"
           >
-            {loading ? "Signing in..." : "Login"}
+            {loading
+              ? mode === "signup"
+                ? "Creating shop account..."
+                : "Signing in..."
+              : mode === "signup"
+              ? "Create Shop Account"
+              : "Login"}
           </button>
         </form>
 

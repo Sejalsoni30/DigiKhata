@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertOctagon,
   Brain,
@@ -11,8 +11,11 @@ import {
 } from "lucide-react";
 import { apiRequest, formatDateTime } from "../api/client";
 
+const QUICK_RECALL_CHIPS = ["Sharma", "Rekha", "payment", "atta"];
+
 export default function MemoryPage({ onDataCleared, onWarning }) {
   const [query, setQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState("all");
   const [memData, setMemData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
@@ -117,7 +120,11 @@ export default function MemoryPage({ onDataCleared, onWarning }) {
     }
   }
 
-  const memories = memData?.memories || [];
+  const allMemories = memData?.memories || [];
+  const memories = useMemo(() => {
+    if (kindFilter === "all") return allMemories;
+    return allMemories.filter((m) => (m.kind || "detail") === kindFilter);
+  }, [allMemories, kindFilter]);
 
   return (
     <div className="space-y-5">
@@ -179,8 +186,25 @@ export default function MemoryPage({ onDataCleared, onWarning }) {
           )}
         </form>
 
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-stone-400">Quick recall:</span>
+          {QUICK_RECALL_CHIPS.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => {
+                setQuery(chip);
+                loadMemory(chip);
+              }}
+              className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-medium text-stone-700 hover:border-emerald-400 hover:bg-emerald-50"
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+
         {memData?.context_summary && (
-          <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+          <div className="animate-fade-slide mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
             <div className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">
               Verified Context Summary
             </div>
@@ -203,7 +227,7 @@ export default function MemoryPage({ onDataCleared, onWarning }) {
       </section>
 
       {statusMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+        <div className="animate-fade-slide rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
           {statusMsg}
         </div>
       )}
@@ -216,13 +240,32 @@ export default function MemoryPage({ onDataCleared, onWarning }) {
 
       {/* Individual Memories + Correct a Memory */}
       <section className="rounded-2xl border border-stone-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-stone-100 p-4">
-          <h3 className="text-sm font-bold text-stone-900">
-            Stored Memories ({memories.length})
-          </h3>
-          <span className="text-[11px] text-stone-500">
-            Wrong name, item, or amount note? Click Correct
-          </span>
+        <div className="space-y-2.5 border-b border-stone-100 p-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-stone-900">
+              Stored Memories ({memories.length})
+            </h3>
+            <span className="text-[11px] text-stone-500">
+              Wrong name, item, or amount note? Click Correct
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {["all", "people", "plan", "pref", "detail"].map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setKindFilter(k)}
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase transition ${
+                  kindFilter === k
+                    ? "bg-stone-900 text-white"
+                    : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+                }`}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
         </div>
 
         {loading ? (
@@ -230,7 +273,7 @@ export default function MemoryPage({ onDataCleared, onWarning }) {
         ) : memories.length === 0 ? (
           <div className="p-8 text-center text-xs text-stone-500">
             {memData?.memory_available
-              ? "Nothing stored in this space yet. Confirm a message or chat with the assistant to build memory."
+              ? "No matching memories yet. Confirm a message in Intake or ask the AI Assistant to build memory."
               : "Geniffy memory is offline or GENIFFY_API_KEY is unset. Local SQLite khata remains active."}
           </div>
         ) : (

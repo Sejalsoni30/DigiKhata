@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   BellRing,
@@ -43,6 +43,18 @@ export default function CustomerDetailPage({
   useEffect(() => {
     loadDetail();
   }, [customerId]);
+
+  const totals = useMemo(() => {
+    const entries = detail?.ledger_entries || [];
+    const debits = entries
+      .filter((e) => e.direction === "debit")
+      .reduce((s, e) => s + Number(e.amount || 0), 0);
+    const credits = entries
+      .filter((e) => e.direction === "credit")
+      .reduce((s, e) => s + Number(e.amount || 0), 0);
+    const paidRatio = debits > 0 ? Math.min(100, Math.round((credits / debits) * 100)) : 100;
+    return { debits, credits, paidRatio };
+  }, [detail]);
 
   async function handlePaymentSubmit(e) {
     e.preventDefault();
@@ -162,12 +174,40 @@ export default function CustomerDetailPage({
           </div>
         </div>
 
+        {/* Visual Paid vs Billed Progress */}
+        <div className="mt-4 rounded-xl bg-stone-50 p-3">
+          <div className="flex justify-between text-[11px] font-semibold text-stone-600 tabular-nums">
+            <span>Total Billed: {formatINR(totals.debits)}</span>
+            <span className="text-emerald-700">
+              Paid: {formatINR(totals.credits)} ({totals.paidRatio}%)
+            </span>
+          </div>
+          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-amber-200">
+            <div
+              className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+              style={{ width: `${totals.paidRatio}%` }}
+            />
+          </div>
+        </div>
+
         {/* Record Payment & Adjustment Actions */}
         <div className="mt-4 grid gap-3 border-t border-stone-100 pt-4 sm:grid-cols-2">
           <form onSubmit={handlePaymentSubmit} className="space-y-2 rounded-xl bg-emerald-50/70 p-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
               <IndianRupee className="h-3.5 w-3.5 text-emerald-700" />
               Record Payment Received
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[100, 200, 500, ...(cust.balance > 0 ? [cust.balance] : [])].map((amt, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setPayAmount(String(amt))}
+                  className="rounded-lg border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 tabular-nums"
+                >
+                  {i === 3 ? `Full ${formatINR(amt)}` : formatINR(amt)}
+                </button>
+              ))}
             </div>
             <div className="flex gap-2">
               <input

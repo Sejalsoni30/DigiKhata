@@ -116,18 +116,12 @@ def clear_session_cookie(response: Response) -> None:
     response.delete_cookie(key=settings.cookie_name, path="/")
 
 
-def get_current_user(request: Request) -> AuthenticatedShopkeeper:
-    """Resolve authenticated shopkeeper strictly from the signed session cookie.
-
-    Never reads user_id or space identifiers from request body, query params, or headers.
-    """
+def get_optional_current_user(request: Request) -> Optional[AuthenticatedShopkeeper]:
+    """Return authenticated shopkeeper from signed session cookie, or None if unauthenticated."""
     token = request.cookies.get(settings.cookie_name)
     user_id = verify_session_token(token or "")
     if user_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required. Please log in.",
-        )
+        return None
 
     with get_db() as conn:
         row = conn.execute(
@@ -135,13 +129,24 @@ def get_current_user(request: Request) -> AuthenticatedShopkeeper:
             (user_id,),
         ).fetchone()
     if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Session is no longer valid. Please log in again.",
-        )
+        return None
     return AuthenticatedShopkeeper(
         id=int(row["id"]),
         email=str(row["email"]),
         name=str(row["name"]),
         shop_name=str(row["shop_name"]),
     )
+
+
+def get_current_user(request: Request) -> AuthenticatedShopkeeper:
+    """Resolve authenticated shopkeeper strictly from the signed session cookie.
+
+    Never reads user_id or space identifiers from request body, query params, or headers.
+    """
+    user = get_optional_current_user(request)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Please log in.",
+        )
+    return user

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Inbox, Send, Sparkles } from "lucide-react";
+import { CheckCircle2, Inbox, Send, Sparkles, Zap } from "lucide-react";
 import { apiRequest, formatINR } from "../api/client";
 import ConfirmCard from "../components/ConfirmCard";
 
@@ -8,7 +8,7 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
   const [channel, setChannel] = useState("whatsapp");
   const [samples, setSamples] = useState([]);
   const [pending, setPending] = useState([]);
-  const [showSamples, setShowSamples] = useState(false);
+  const [showSamples, setShowSamples] = useState(true);
   const [extracting, setExtracting] = useState(false);
   const [confirmBusyId, setConfirmBusyId] = useState(null);
   const [feedback, setFeedback] = useState(null);
@@ -49,7 +49,39 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
         },
         ...prev,
       ]);
-      setMessage("");
+      if (textToExtract === message) setMessage("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setExtracting(false);
+    }
+  }
+
+  async function handleBatchDemo() {
+    if (samples.length === 0) return;
+    setError("");
+    setFeedback(null);
+    setExtracting(true);
+    try {
+      // Extract 3 diverse samples (missing price, payment, ambiguous customer)
+      const indices = [0, 1, 4].filter((i) => i < samples.length);
+      for (const idx of indices) {
+        const s = samples[idx];
+        const res = await apiRequest("/api/messages/extract", {
+          method: "POST",
+          body: JSON.stringify({ message: s.text, channel: s.channel || "whatsapp" }),
+        });
+        if (res.memory_warning && onWarning) onWarning(res.memory_warning);
+        setPending((prev) => [
+          {
+            intake_id: res.intake_id,
+            raw_text: s.text,
+            channel: s.channel || "whatsapp",
+            extraction: res.extraction,
+          },
+          ...prev,
+        ]);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -102,14 +134,25 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
               English, Hindi, Hinglish, or Hindi number words (e.g. &ldquo;do kg atta, aadha litre tel&rdquo;).
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowSamples((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {showSamples ? "Hide Samples" : `Load Sample Messages (${samples.length})`}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={extracting || samples.length === 0}
+              onClick={handleBatchDemo}
+              className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              Auto-Demo 3 Messages
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSamples((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {showSamples ? "Hide Samples" : `Samples (${samples.length})`}
+            </button>
+          </div>
         </div>
 
         <form
@@ -160,29 +203,43 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
         {showSamples && (
           <div className="mt-4 border-t border-stone-100 pt-3">
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-              Tap any sample message to load or extract
+              Tap a sample to edit or click Extract ⚡ to run immediately
             </div>
             <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
               {samples.map((s, idx) => (
-                <button
+                <div
                   key={idx}
-                  type="button"
-                  onClick={() => {
-                    setMessage(s.text);
-                    setChannel(s.channel || "whatsapp");
-                  }}
-                  className="rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-left transition hover:border-emerald-400 hover:bg-emerald-50/40"
+                  className="flex flex-col justify-between rounded-xl border border-stone-200 bg-stone-50 p-2.5 transition hover:border-emerald-400"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-                      {s.label}
-                    </span>
-                    <span className="rounded bg-stone-200/80 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-stone-600">
-                      {s.channel}
-                    </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMessage(s.text);
+                      setChannel(s.channel || "whatsapp");
+                    }}
+                    className="text-left"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                        {s.label}
+                      </span>
+                      <span className="rounded bg-stone-200/80 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-stone-600">
+                        {s.channel}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-xs text-stone-800">{s.text}</div>
+                  </button>
+                  <div className="mt-2 flex justify-end">
+                    <button
+                      type="button"
+                      disabled={extracting}
+                      onClick={() => handleExtract(s.text, s.channel || "whatsapp")}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                    >
+                      <Zap className="h-3 w-3" /> Extract
+                    </button>
                   </div>
-                  <div className="mt-1 text-xs text-stone-800">{s.text}</div>
-                </button>
+                </div>
               ))}
             </div>
           </div>
@@ -196,7 +253,7 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
       )}
 
       {feedback && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+        <div className="animate-fade-slide flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
           <span>{feedback}</span>
         </div>
@@ -218,7 +275,7 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
 
         {pending.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-xs text-stone-500">
-            No pending messages. Paste a WhatsApp/SMS message or load a sample above to test the confirmation loop.
+            No pending messages. Click &ldquo;Extract ⚡&rdquo; on any sample above or paste your own message.
           </div>
         ) : (
           <div className="space-y-3">

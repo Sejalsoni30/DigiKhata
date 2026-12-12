@@ -2,15 +2,26 @@ import { useMemo, useState } from "react";
 import {
   ArrowRight,
   BellRing,
+  CheckCircle2,
   Clock,
+  IndianRupee,
   MessageSquarePlus,
   Plus,
   Search,
+  Send,
   ShoppingBag,
   Users,
+  Zap,
 } from "lucide-react";
 import { apiRequest, formatDateTime, formatINR } from "../api/client";
+import ConfirmCard from "../components/ConfirmCard";
 import StatCard from "../components/StatCard";
+
+const QUICK_CHIPS = [
+  "Sharma ji: bhaiya 2 kg atta, 1 litre tel likha lena",
+  "Rekha didi: 200 de diye",
+  "Sharma ko 2 packet bread aur 1 litre doodh bhej dena",
+];
 
 export default function DashboardPage({
   dashboard,
@@ -21,6 +32,7 @@ export default function DashboardPage({
   onWarning,
 }) {
   const [search, setSearch] = useState("");
+  const [filterTab, setFilterTab] = useState("all");
   const [showAddCustomer, setShowAddCustomer] = useState(false);
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
@@ -29,18 +41,125 @@ export default function DashboardPage({
   const [savingCustomer, setSavingCustomer] = useState(false);
   const [formError, setFormError] = useState("");
 
+  // Quick interactive extract right on Dashboard
+  const [quickMsg, setQuickMsg] = useState("");
+  const [extractingQuick, setExtractingQuick] = useState(false);
+  const [quickPending, setQuickPending] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+  const [dashFeedback, setDashFeedback] = useState("");
+
+  // Quick inline payment modal state
+  const [payTarget, setPayTarget] = useState(null);
+  const [quickPayAmount, setQuickPayAmount] = useState("");
+  const [quickPayNote, setQuickPayNote] = useState("UPI / Cash");
+  const [payingBusy, setPayingBusy] = useState(false);
+
   const summary = dashboard?.summary || {};
   const customers = dashboard?.customers || [];
   const todayOrders = dashboard?.today_orders || [];
+  const maxBalance = useMemo(
+    () => Math.max(1, ...customers.map((c) => c.balance || 0)),
+    [customers]
+  );
 
   const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return customers;
     return customers.filter((c) => {
+      if (filterTab === "dues" && !(c.balance > 0)) return false;
+      if (
+        filterTab === "overdue" &&
+        !(c.balance > 0 && c.days_since_last_payment != null && c.days_since_last_payment >= 14)
+      ) {
+        return false;
+      }
+      if (filterTab === "settled" && c.balance > 0) return false;
+      if (!q) return true;
       const hay = [c.name, ...(c.aliases || []), c.phone_masked].join(" ").toLowerCase();
       return hay.includes(q);
     });
-  }, [customers, search]);
+  }, [customers, search, filterTab]);
+
+  async function handleQuickExtract(textToRun = quickMsg) {
+    const clean = textToRun.trim();
+    if (!clean) return;
+    setExtractingQuick(true);
+    setDashFeedback("");
+    try {
+      const res = await apiRequest("/api/messages/extract", {
+        method: "POST",
+        body: JSON.stringify({ message: clean, channel: "whatsapp" }),
+      });
+      if (res.memory_warning && onWarning) onWarning(res.memory_warning);
+      setQuickPending({ intake_id: res.intake_id, extraction: res.extraction });
+      setQuickMsg("");
+    } catch (err) {
+      if (onWarning) onWarning(err.message);
+    } finally {
+      setExtractingQuick(false);
+    }
+  }
+
+  async function handleQuickConfirm(payload) {
+    setConfirmBusy(true);
+    try {
+      const res = await apiRequest("/api/messages/confirm", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      if (res.memory_warning && onWarning) onWarning(res.memory_warning);
+      setQuickPending(null);
+      setDashFeedback(
+        payload.type === "query"
+          ? "Saved note to Geniffy memory."
+          : `Confirmed for ${res.ledger?.customer_name || "customer"} — updated balance: ${formatINR(
+              res.ledger?.balance || 0
+            )}`
+      );
+      await onRefresh();
+    } catch (err) {
+      if (onWarning) onWarning(err.message);
+    } finally {
+      setConfirmBusy(false);
+    }
+  }
+
+  async function handleQuickDismiss(intakeId) {
+    try {
+      await apiRequest(`/api/messages/${intakeId}/dismiss`, { method: "POST" });
+      setQuickPending(null);
+      await onRefresh();
+    } catch (err) {
+      if (onWarning) onWarning(err.message);
+    }
+  }
+
+  async function handleQuickPaySubmit(e) {
+    e.preventDefault();
+    if (!payTarget) return;
+    setPayingBusy(true);
+    try {
+      const res = await apiRequest(`/api/customers/${payTarget.id}/payment`, {
+        method: "POST",
+        body: JSON.stringify({
+          amount: Number(quickPayAmount),
+          note: quickPayNote || "Payment received",
+        }),
+      });
+      if (res.memory_warning && onWarning) onWarning(res.memory_warning);
+      setDashFeedback(
+        `Recorded ${formatINR(quickPayAmount)} payment from ${payTarget.name}. New balance: ${formatINR(
+          res.payment?.balance || 0
+        )}`
+      );
+      setPayTarget(null);
+      setQuickPayAmount("");
+      await onRefresh();
+    } catch (err) {
+      if (onWarning) onWarning(err.message);
+    } finally {
+      setPayingBusy(false);
+    }
+  }
 
   async function handleCreateCustomer(e) {
     e.preventDefault();
@@ -74,7 +193,7 @@ export default function DashboardPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard
           label="Total Udhaar"
@@ -102,59 +221,158 @@ export default function DashboardPage({
         />
       </div>
 
-      {/* Quick Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-        <div>
-          <div className="text-xs font-bold text-emerald-950">New WhatsApp / SMS order?</div>
-          <div className="text-[11px] text-emerald-800">
-            Paste customer messages to extract items, udhaar, or payments automatically.
+      {/* Interactive Instant Message Intake right on Dashboard */}
+      <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/90 to-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-700 text-white">
+              <Zap className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-xs font-bold text-emerald-950 sm:text-sm">
+                Instant WhatsApp / SMS Entry
+              </h2>
+              <p className="text-[11px] text-emerald-800">
+                Paste any Hinglish, Hindi, or English message — or tap a chip below to watch AI extraction live.
+              </p>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onGoIntake}
+            className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
+          >
+            <MessageSquarePlus className="h-3.5 w-3.5" />
+            Full Queue
+            {summary.pending_confirmations > 0 && (
+              <span className="ml-1 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-stone-950">
+                {summary.pending_confirmations}
+              </span>
+            )}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onGoIntake}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800"
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleQuickExtract();
+          }}
+          className="mt-3 flex flex-col gap-2 sm:flex-row"
         >
-          <MessageSquarePlus className="h-4 w-4" />
-          Paste Message
-          {summary.pending_confirmations > 0 && (
-            <span className="ml-1 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-stone-950">
-              {summary.pending_confirmations}
-            </span>
-          )}
-        </button>
-      </div>
+          <input
+            type="text"
+            value={quickMsg}
+            onChange={(e) => setQuickMsg(e.target.value)}
+            placeholder="e.g. Sharma ji: bhaiya 2 kg atta, 1 litre tel likha lena"
+            className="flex-1 rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+          />
+          <button
+            type="submit"
+            disabled={extractingQuick || !quickMsg.trim()}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
+          >
+            <Send className="h-3.5 w-3.5" />
+            {extractingQuick ? "Extracting..." : "Extract"}
+          </button>
+        </form>
+
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {QUICK_CHIPS.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              disabled={extractingQuick}
+              onClick={() => handleQuickExtract(chip)}
+              className="rounded-lg border border-emerald-200/80 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 transition hover:border-emerald-500 hover:bg-emerald-50"
+            >
+              ⚡ {chip}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {dashFeedback && (
+        <div className="animate-fade-slide flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+            {dashFeedback}
+          </span>
+          <button
+            type="button"
+            onClick={() => setDashFeedback("")}
+            className="text-[11px] text-emerald-700 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {quickPending && (
+        <ConfirmCard
+          intakeId={quickPending.intake_id}
+          extraction={quickPending.extraction}
+          customers={customers}
+          onConfirm={handleQuickConfirm}
+          onDismiss={handleQuickDismiss}
+          busy={confirmBusy}
+        />
+      )}
 
       {/* Who Owes What */}
       <section className="rounded-2xl border border-stone-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 p-4">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-emerald-700" />
-            <h2 className="text-sm font-bold text-stone-900">Who Owes What (Sorted)</h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search customer..."
-                className="w-40 rounded-xl border border-stone-200 py-1.5 pl-8 pr-2.5 text-xs outline-none focus:border-emerald-600 sm:w-52"
-              />
+        <div className="space-y-3 border-b border-stone-100 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-emerald-700" />
+              <h2 className="text-sm font-bold text-stone-900">Who Owes What (Sorted)</h2>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddCustomer((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search customer..."
+                  className="w-36 rounded-xl border border-stone-200 py-1.5 pl-8 pr-2.5 text-xs outline-none focus:border-emerald-600 sm:w-52"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddCustomer((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: "all", label: `All (${customers.length})` },
+              { id: "dues", label: `With Dues (${summary.customers_with_dues || 0})` },
+              { id: "overdue", label: `Overdue 14d+ (${summary.overdue_14d_count || 0})` },
+              { id: "settled", label: "Settled" },
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setFilterTab(pill.id)}
+                className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+                  filterTab === pill.id
+                    ? "bg-stone-900 text-white"
+                    : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {showAddCustomer && (
-          <form onSubmit={handleCreateCustomer} className="border-b border-stone-100 bg-stone-50 p-4 space-y-2.5">
+          <form onSubmit={handleCreateCustomer} className="space-y-2.5 border-b border-stone-100 bg-stone-50 p-4">
             <div className="grid gap-2 sm:grid-cols-2">
               <input
                 type="text"
@@ -208,77 +426,109 @@ export default function DashboardPage({
 
         {filteredCustomers.length === 0 ? (
           <div className="p-8 text-center text-xs text-stone-500">
-            No customers found. Add a customer, confirm a message, or restore demo data in Memory settings.
+            No matching customers. Adjust filters, confirm a message, or restore demo data in Memory settings.
           </div>
         ) : (
           <div className="divide-y divide-stone-100">
             {filteredCustomers.map((c) => {
               const isOverdue =
                 c.balance > 0 && c.days_since_last_payment != null && c.days_since_last_payment >= 14;
+              const pct = c.balance > 0 ? Math.min(100, Math.round((c.balance / maxBalance) * 100)) : 0;
               return (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-3 p-3.5 transition hover:bg-stone-50/80 sm:px-4"
+                  className="p-3.5 transition hover:bg-stone-50/80 sm:px-4"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onOpenCustomer(c.id)}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-stone-900">{c.name}</span>
-                      {isOverdue && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
-                          <Clock className="h-2.5 w-2.5" />
-                          {c.days_since_last_payment}d overdue
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-stone-500">
-                      {c.phone_masked && <span className="font-mono">{c.phone_masked}</span>}
-                      {c.aliases && c.aliases.length > 0 && (
-                        <span className="truncate">aka {c.aliases.slice(0, 2).join(", ")}</span>
-                      )}
-                    </div>
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    {c.balance > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenReminder(c.id)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
-                        title="Draft polite payment reminder"
-                      >
-                        <BellRing className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">Remind</span>
-                      </button>
-                    )}
-
+                  <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onOpenCustomer(c.id)}
-                      className="flex items-center gap-1.5 rounded-xl px-2 py-1 text-right hover:bg-stone-100"
+                      className="min-w-0 flex-1 text-left"
                     >
-                      <div>
-                        <div
-                          className={`text-sm font-bold tabular-nums ${
-                            c.balance > 0
-                              ? isOverdue
-                                ? "text-rose-700"
-                                : "text-amber-800"
-                              : "text-emerald-700"
-                          }`}
-                        >
-                          {c.balance > 0 ? formatINR(c.balance) : c.balance < 0 ? `Adv ${formatINR(Math.abs(c.balance))}` : "Clear"}
-                        </div>
-                        <div className="text-[10px] text-stone-400">
-                          {c.balance > 0 ? "udhaar" : "settled"}
-                        </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-semibold text-stone-900">{c.name}</span>
+                        {isOverdue && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
+                            <Clock className="h-2.5 w-2.5" />
+                            {c.days_since_last_payment}d overdue
+                          </span>
+                        )}
                       </div>
-                      <ArrowRight className="h-3.5 w-3.5 text-stone-400" />
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-stone-500">
+                        {c.phone_masked && <span className="font-mono">{c.phone_masked}</span>}
+                        {c.aliases && c.aliases.length > 0 && (
+                          <span className="truncate">aka {c.aliases.slice(0, 2).join(", ")}</span>
+                        )}
+                      </div>
                     </button>
+
+                    <div className="flex items-center gap-1.5">
+                      {c.balance > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPayTarget(c);
+                              setQuickPayAmount(String(Math.min(200, c.balance)));
+                            }}
+                            className="inline-flex items-center gap-0.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                            title="Quick payment"
+                          >
+                            <IndianRupee className="h-3 w-3" />
+                            <span>Pay</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenReminder(c.id)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                            title="Draft polite payment reminder"
+                          >
+                            <BellRing className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">Remind</span>
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onOpenCustomer(c.id)}
+                        className="flex items-center gap-1 rounded-xl px-2 py-1 text-right hover:bg-stone-100"
+                      >
+                        <div>
+                          <div
+                            className={`text-sm font-bold tabular-nums ${
+                              c.balance > 0
+                                ? isOverdue
+                                  ? "text-rose-700"
+                                  : "text-amber-800"
+                                : "text-emerald-700"
+                            }`}
+                          >
+                            {c.balance > 0
+                              ? formatINR(c.balance)
+                              : c.balance < 0
+                              ? `Adv ${formatINR(Math.abs(c.balance))}`
+                              : "Clear"}
+                          </div>
+                          <div className="text-[10px] text-stone-400">
+                            {c.balance > 0 ? "udhaar" : "settled"}
+                          </div>
+                        </div>
+                        <ArrowRight className="h-3.5 w-3.5 text-stone-400" />
+                      </button>
+                    </div>
                   </div>
+
+                  {pct > 0 && (
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          isOverdue ? "bg-rose-500" : "bg-amber-500"
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -300,7 +550,7 @@ export default function DashboardPage({
 
         {todayOrders.length === 0 ? (
           <div className="p-6 text-center text-xs text-stone-500">
-            No orders confirmed today yet. Paste a WhatsApp/SMS order in Intake!
+            No orders confirmed today yet. Paste a WhatsApp/SMS order above!
           </div>
         ) : (
           <div className="divide-y divide-stone-100">
@@ -342,6 +592,73 @@ export default function DashboardPage({
           </div>
         )}
       </section>
+
+      {/* Quick Inline Payment Modal */}
+      {payTarget && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 p-0 sm:items-center sm:p-4">
+          <form
+            onSubmit={handleQuickPaySubmit}
+            className="animate-fade-slide w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+          >
+            <h3 className="text-base font-bold text-stone-900">
+              Record Payment — {payTarget.name}
+            </h3>
+            <p className="mt-0.5 text-xs text-stone-500 tabular-nums">
+              Current balance: {formatINR(payTarget.balance)}
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {[100, 200, 500, payTarget.balance].map((amt, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setQuickPayAmount(String(amt))}
+                  className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 tabular-nums"
+                >
+                  {i === 3 ? `Full ${formatINR(amt)}` : formatINR(amt)}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-3 space-y-2">
+              <input
+                type="number"
+                step="any"
+                min="1"
+                required
+                value={quickPayAmount}
+                onChange={(e) => setQuickPayAmount(e.target.value)}
+                placeholder="₹ Amount"
+                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm tabular-nums outline-none focus:border-emerald-600"
+              />
+              <input
+                type="text"
+                value={quickPayNote}
+                onChange={(e) => setQuickPayNote(e.target.value)}
+                placeholder="Note (UPI / Cash)"
+                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs outline-none focus:border-emerald-600"
+              />
+            </div>
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPayTarget(null)}
+                className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={payingBusy}
+                className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+              >
+                {payingBusy ? "Saving..." : "Save Payment"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

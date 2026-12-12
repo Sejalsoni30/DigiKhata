@@ -111,7 +111,7 @@ def _call_llm_text(system_prompt: str, history: list[dict[str, Any]], user_messa
                 blocks = resp.json().get("content", [])
                 return "".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
             # gemini
-            model = settings.llm_model or "gemini-2.0-flash"
+            model = settings.llm_model or "gemini-flash-lite-latest"
             contents = [
                 {"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
                 for m in recent
@@ -119,7 +119,7 @@ def _call_llm_text(system_prompt: str, history: list[dict[str, Any]], user_messa
             contents.append({"role": "user", "parts": [{"text": user_message}]})
             resp = http.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                params={"key": settings.gemini_api_key},
+                headers={"x-goog-api-key": settings.gemini_api_key},
                 json={
                     "systemInstruction": {"parts": [{"text": system_prompt}]},
                     "contents": contents,

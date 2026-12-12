@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Plus, Trash2, UserPlus, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Code2, Plus, Trash2, UserPlus, XCircle } from "lucide-react";
 import { formatINR } from "../api/client";
 
 const REASON_LABELS = {
@@ -45,6 +45,7 @@ export default function ConfirmCard({
     extraction.payment_amount != null ? String(extraction.payment_amount) : ""
   );
   const [note, setNote] = useState(extraction.notes || "");
+  const [showJson, setShowJson] = useState(false);
   const [localError, setLocalError] = useState("");
 
   const orderTotal = useMemo(() => {
@@ -137,7 +138,7 @@ export default function ConfirmCard({
   return (
     <form
       onSubmit={handleConfirmSubmit}
-      className="rounded-2xl border border-amber-200 bg-white p-4 shadow-sm"
+      className="animate-fade-slide rounded-2xl border border-amber-200 bg-white p-4 shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-stone-100 pb-3">
         <div className="min-w-0 flex-1">
@@ -395,30 +396,47 @@ export default function ConfirmCard({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        {onDismiss && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => onDismiss(intakeId)}
-            className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50"
-          >
-            Dismiss
-          </button>
-        )}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <button
-          type="submit"
-          disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60"
+          type="button"
+          onClick={() => setShowJson((v) => !v)}
+          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-800"
         >
-          <CheckCircle2 className="h-4 w-4" />
-          {busy
-            ? "Saving..."
-            : txType === "query"
-            ? "Save Note to Memory"
-            : "Confirm & Save to Khata"}
+          <Code2 className="h-3.5 w-3.5" />
+          {showJson ? "Hide JSON" : "View Extracted JSON"}
         </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {onDismiss && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onDismiss(intakeId)}
+              className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50"
+            >
+              Dismiss
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60"
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            {busy
+              ? "Saving..."
+              : txType === "query"
+              ? "Save Note to Memory"
+              : "Confirm & Save to Khata"}
+          </button>
+        </div>
       </div>
+
+      {showJson && (
+        <pre className="mt-3 max-h-48 overflow-auto rounded-xl bg-stone-900 p-3 font-mono text-[11px] text-emerald-300">
+          {JSON.stringify(extraction, null, 2)}
+        </pre>
+      )}
     </form>
   );
 }

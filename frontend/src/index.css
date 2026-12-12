@@ -11,3 +11,18 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide {
+  animation: fadeSlideUp 0.28s ease-out both;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bot, Brain, Database, Send, User } from "lucide-react";
+import { Bot, Brain, ChevronDown, ChevronUp, Database, Send, User } from "lucide-react";
 import { apiRequest } from "../api/client";
 
 const QUICK_PROMPTS = [
@@ -13,6 +13,8 @@ export default function AssistantPage({ onWarning }) {
   const [history, setHistory] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [lastRecallTrace, setLastRecallTrace] = useState(null);
+  const [showTrace, setShowTrace] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -28,7 +30,6 @@ export default function AssistantPage({ onWarning }) {
     setSending(true);
     setInput("");
 
-    // Optimistic user bubble
     setHistory((prev) => [
       ...prev,
       { id: `tmp-${Date.now()}`, role: "user", content: clean, memory_used: false },
@@ -41,6 +42,11 @@ export default function AssistantPage({ onWarning }) {
       });
       if (res.memory_warning && onWarning) onWarning(res.memory_warning);
       setHistory(res.history || []);
+      setLastRecallTrace({
+        briefing: res.briefing_preview || "",
+        context: res.context_preview || "",
+        memoryUsed: res.memory_used,
+      });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -81,6 +87,33 @@ export default function AssistantPage({ onWarning }) {
             </button>
           ))}
         </div>
+
+        {lastRecallTrace && (
+          <div className="mt-2.5">
+            <button
+              type="button"
+              onClick={() => setShowTrace((v) => !v)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline"
+            >
+              {showTrace ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {showTrace ? "Hide live Geniffy recall trace" : "Inspect live Geniffy recall trace"}
+            </button>
+            {showTrace && (
+              <div className="animate-fade-slide mt-2 space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 text-[11px] text-emerald-950">
+                <div>
+                  <span className="font-bold">briefing(cue):</span>{" "}
+                  <span className="whitespace-pre-wrap">{lastRecallTrace.briefing}</span>
+                </div>
+                {lastRecallTrace.context && (
+                  <div>
+                    <span className="font-bold">context():</span>{" "}
+                    <span className="whitespace-pre-wrap">{lastRecallTrace.context}</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -93,7 +126,7 @@ export default function AssistantPage({ onWarning }) {
         {history.map((msg) => {
           const isUser = msg.role === "user";
           return (
-            <div key={msg.id} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
+            <div key={msg.id} className={`animate-fade-slide flex ${isUser ? "justify-end" : "justify-start"}`}>
               <div
                 className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap ${
                   isUser

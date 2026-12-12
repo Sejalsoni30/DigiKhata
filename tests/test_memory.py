@@ -75,7 +75,9 @@ def test_space_isolation_no_override() -> tuple[bool, str]:
         from fastapi.testclient import TestClient
 
         orig_db = settings.database_path
+        orig_llm = settings.llm_provider
         settings.database_path = db_path
+        settings.llm_provider = "fallback"
         try:
             init_db(db_path)
             seed_if_empty()
@@ -166,6 +168,7 @@ def test_space_isolation_no_override() -> tuple[bool, str]:
             return True, "All space calls stayed bound to authenticated 'user_1'; user_2 untouched."
         finally:
             settings.database_path = orig_db
+            settings.llm_provider = orig_llm
 
 
 def test_ledger_balance_computation() -> tuple[bool, str]:
@@ -184,7 +187,9 @@ def test_ledger_balance_computation() -> tuple[bool, str]:
         )
 
         orig_db = settings.database_path
+        orig_llm = settings.llm_provider
         settings.database_path = db_path
+        settings.llm_provider = "fallback"
         try:
             init_db(db_path)
             with get_db(db_path) as conn:
@@ -253,6 +258,7 @@ def test_ledger_balance_computation() -> tuple[bool, str]:
             return True, "Balances computed accurately (340 -> 454 -> 254 -> 200 -> 225) across 6 immutable entries."
         finally:
             settings.database_path = orig_db
+            settings.llm_provider = orig_llm
 
 
 def main() -> int:

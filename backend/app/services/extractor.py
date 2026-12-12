@@ -686,10 +686,10 @@ def _call_llm_json(system_prompt: str, user_prompt: str) -> Optional[dict[str, A
                 blocks = resp.json().get("content", [])
                 raw = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
             else:  # gemini
-                model = settings.llm_model or "gemini-2.0-flash"
+                model = settings.llm_model or "gemini-flash-lite-latest"
                 resp = http.post(
                     f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                    params={"key": settings.gemini_api_key},
+                    headers={"x-goog-api-key": settings.gemini_api_key},
                     json={
                         "systemInstruction": {"parts": [{"text": system_prompt}]},
                         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],

@@ -10,11 +10,13 @@ import {
   X,
 } from "lucide-react";
 import { apiRequest, formatDateTime } from "../api/client";
+import { useLanguage } from "../i18n/LanguageContext";
 import { clearShopFirestore } from "../lib/firebase";
 
 const QUICK_RECALL_CHIPS = ["Sharma", "Rekha", "payment", "atta"];
 
 export default function MemoryPage({ firebaseUid, onDataCleared, onWarning }) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState("all");
   const [memData, setMemData] = useState(null);
@@ -137,7 +139,7 @@ export default function MemoryPage({ firebaseUid, onDataCleared, onWarning }) {
           <div>
             <div className="flex items-center gap-2">
               <Brain className="h-4 w-4 text-emerald-700" />
-              <h2 className="text-sm font-bold text-stone-900">What Do You Remember?</h2>
+              <h2 className="text-sm font-bold text-stone-900">{t("memoryTitle")}</h2>
               {memData?.space && (
                 <span className="rounded-full bg-stone-100 px-2 py-0.5 font-mono text-[10px] text-stone-600">
                   space: {memData.space}
@@ -384,7 +386,7 @@ export default function MemoryPage({ firebaseUid, onDataCleared, onWarning }) {
               className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-rose-700"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Forget Me
+              {t("forgetMe")}
             </button>
           </div>
         </div>

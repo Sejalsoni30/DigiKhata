@@ -25,4 +25,4 @@ def chat_turn(
     user: AuthenticatedShopkeeper = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Answer a shopkeeper question following Recall -> Respond -> Remember."""
-    return run_chat_turn(user.id, user.shop_name, body.message)
+    return run_chat_turn(user.id, user.shop_name, body.message, lang=body.lang)

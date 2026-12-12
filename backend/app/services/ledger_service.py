@@ -725,12 +725,16 @@ def build_payment_reminder(
     shop_name: str,
     customer_id: int,
     memory_context: str = "",
+    lang: str = "hi",
 ) -> dict[str, Any]:
     """Generate a polite, editable WhatsApp/SMS payment reminder from exact SQLite balances."""
     detail = get_customer_detail(shopkeeper_id, customer_id)
     cust = detail["customer"]
     balance = float(cust["balance"])
     name = cust["name"]
+    lang_code = (lang or "hi").strip().lower()
+    if lang_code not in ("en", "hi", "mr", "gu"):
+        lang_code = "hi"
 
     recent_items: list[str] = []
     for order in detail["orders"]:
@@ -741,25 +745,70 @@ def build_payment_reminder(
                 break
 
     items_phrase = f" ({', '.join(recent_items[:3])})" if recent_items else ""
+    days = cust["days_since_last_payment"]
+    bal_str = f"₹{balance:,.0f}"
+
     if balance <= 0:
-        draft = (
-            f"Namaste {name} ji, {shop_name} ki taraf se dhanyawad! "
-            f"Aapka khata abhi bilkul clear hai (Balance: ₹0). "
-            f"Kisi bhi samaan ke liye message kar dijiyega."
-        )
+        if lang_code == "en":
+            draft = (
+                f"Hello {name} ji, thank you from {shop_name}! "
+                f"Your khata account is completely settled (Balance: ₹0). "
+                f"Feel free to message anytime for your next order."
+            )
+        elif lang_code == "mr":
+            draft = (
+                f"नमस्कार {name} जी, {shop_name} तर्फे धन्यवाद! "
+                f"तुमचे खाते सध्या पूर्णपणे जमा आहे (बाकी: ₹0). "
+                f"पुढील सामानासाठी कधीही मेसेज करा."
+            )
+        elif lang_code == "gu":
+            draft = (
+                f"નમસ્તે {name} જી, {shop_name} તરફથી આભાર! "
+                f"તમારું ખાતું હાલમાં સંપૂર્ણપણે ચોખ્ખું છે (બાકી: ₹0). "
+                f"આગળના કરિયાણા માટે ગમે ત્યારે મેસેજ કરજો."
+            )
+        else:
+            draft = (
+                f"Namaste {name} ji, {shop_name} ki taraf se dhanyawad! "
+                f"Aapka khata abhi bilkul clear hai (Balance: ₹0). "
+                f"Kisi bhi samaan ke liye message kar dijiyega."
+            )
     else:
-        days = cust["days_since_last_payment"]
-        days_note = f" (pichle {days} dinon ka hisab)" if days and days >= 7 else ""
-        draft = (
-            f"Namaste {name} ji, {shop_name} se vinamra yaad-dilaani hai ki "
-            f"aapke khate mein ₹{balance:,.0f} baaki hain{items_phrase}{days_note}. "
-            f"Jab suvidha ho UPI ya cash se jama kar dijiyega. Dhanyawad!"
-        )
+        if lang_code == "en":
+            days_note = f" (pending for {days} days)" if days and days >= 7 else ""
+            draft = (
+                f"Hello {name} ji, a polite reminder from {shop_name} that "
+                f"your current khata balance is {bal_str}{items_phrase}{days_note}. "
+                f"Please settle via UPI or cash at your convenience. Thank you!"
+            )
+        elif lang_code == "mr":
+            days_note = f" (मागील {days} दिवसांपासून बाकी)" if days and days >= 7 else ""
+            draft = (
+                f"नमस्कार {name} जी, {shop_name} मधून नम्र आठवण की "
+                f"तुमच्या खात्यात {bal_str} बाकी आहेत{items_phrase}{days_note}. "
+                f"कृपया सोयीनुसार UPI किंवा रोख रकमेने जमा करा. धन्यवाद!"
+            )
+        elif lang_code == "gu":
+            days_note = f" (છેલ્લા {days} દિવસથી બાકી)" if days and days >= 7 else ""
+            draft = (
+                f"નમસ્તે {name} જી, {shop_name} તરફથી નમ્ર યાદગીરી કે "
+                f"તમારા ખાતામાં {bal_str} બાકી છે{items_phrase}{days_note}. "
+                f"અનુકૂળતા મુજબ UPI અથવા રોકડથી જમા કરાવવા વિનંતી. આભાર!"
+            )
+        else:
+            days_note = f" (pichle {days} dinon ka hisab)" if days and days >= 7 else ""
+            draft = (
+                f"Namaste {name} ji, {shop_name} se vinamra yaad-dilaani hai ki "
+                f"aapke khate mein {bal_str} baaki hain{items_phrase}{days_note}. "
+                f"Jab suvidha ho UPI ya cash se jama kar dijiyega. Dhanyawad!"
+            )
 
     return {
         "customer_id": customer_id,
         "customer_name": name,
         "balance": balance,
+        "language": lang_code,
+        "available_languages": ["hi", "en", "mr", "gu"],
         "draft": draft,
         "memory_hint": memory_context.strip() if memory_context else "",
     }

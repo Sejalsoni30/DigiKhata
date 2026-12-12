@@ -21,6 +21,7 @@ from .geniffy_service import format_memory_prompt_block, recall_briefing
 logger = logging.getLogger("digikhata.extractor")
 
 DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+GUJARATI_DIGITS = str.maketrans("૦૧૨૩૪૫૬૭૮૯", "0123456789")
 
 _DEVANAGARI_CONSONANTS = {
     "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n",
@@ -29,7 +30,7 @@ _DEVANAGARI_CONSONANTS = {
     "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
     "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
     "य": "y", "र": "r", "ल": "l", "व": "v", "श": "sh",
-    "ष": "sh", "स": "s", "ह": "h",
+    "ष": "sh", "स": "s", "ह": "h", "ळ": "l",
     "क़": "q", "ख़": "kh", "ग़": "g", "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f",
 }
 _DEVANAGARI_VOWELS = {
@@ -98,60 +99,234 @@ def _transliterate_devanagari(text: str) -> str:
 DEVANAGARI_WORD_MAP: list[tuple[str, str]] = [
     ("चाय पत्ती", "tea leaves"),
     ("चाय", "tea"),
+    ("चहा", "tea"),
     ("चीनी", "sugar"),
     ("शक्कर", "sugar"),
+    ("साखर", "sugar"),
     ("आटा", "atta"),
+    ("कणिक", "atta"),
+    ("गव्हाचे पीठ", "wheat flour"),
     ("चावल", "rice"),
+    ("तांदूळ", "rice"),
     ("सरसों तेल", "mustard oil"),
+    ("गोडं तेल", "cooking oil"),
     ("तेल", "oil"),
     ("घी", "ghee"),
+    ("तूप", "ghee"),
     ("दूध", "milk"),
     ("नमक", "salt"),
+    ("मीठ", "salt"),
     ("दाल", "dal"),
+    ("डाळ", "dal"),
     ("पनीर", "paneer"),
     ("ब्रेड", "bread"),
     ("आलू", "potato"),
+    ("बटाटा", "potato"),
     ("प्याज", "onion"),
+    ("कांदा", "onion"),
     ("टमाटर", "tomato"),
+    ("टोमॅटो", "tomato"),
+    ("साबण", "soap"),
     ("किलो", "kg"),
     ("ग्राम", "g"),
     ("लीटर", "litre"),
+    ("लिटर", "litre"),
     ("पैकेट", "packet"),
+    ("पॅकेट", "packet"),
+    ("पुडा", "packet"),
     ("बोतल", "bottle"),
+    ("बाटली", "bottle"),
     ("रुपये", "rupees"),
     ("रुपए", "rupees"),
+    ("खात्यावर लिहा", "udhaar likh lena"),
+    ("खात्यात लिहा", "udhaar likh lena"),
+    ("उधार लिहा", "udhaar likh lena"),
+    ("लिहून ठेवा", "likh lena"),
+    ("पाठवा", "bhej do"),
     ("उधार", "udhaar"),
     ("खाते में", "khate mein"),
     ("लिख लेना", "likh lena"),
     ("लिख दो", "likh do"),
+    ("जमा करा", "jama"),
     ("जमा कर लेना", "jama"),
     ("जमा", "jama"),
     ("नकद", "cash"),
+    ("रोख", "cash"),
     ("यूपीआई", "upi"),
+    ("जीपे", "gpay"),
     ("दे दिए", "de diye"),
+    ("दिले आहेत", "de diye"),
+    ("दिले", "de diye"),
     ("दिए", "diye"),
+    ("किती बाकी", "kitna baki"),
+    ("हिशोब", "hisab"),
     ("भैया", "bhaiya"),
+    ("दादा", "bhaiya"),
     ("भाई", "bhai"),
+    ("भाऊ", "bhai"),
     ("दीदी", "didi"),
+    ("ताई", "didi"),
+    ("काका", "uncle"),
+    ("मामा", "uncle"),
     ("जी", "ji"),
     ("इमरान", "imran"),
+    ("आणि", "aur"),
     ("और", "aur"),
     ("एक", "ek"),
     ("दो", "do"),
+    ("दोन", "do"),
     ("तीन", "teen"),
     ("चार", "char"),
     ("पांच", "paanch"),
     ("पाँच", "paanch"),
+    ("पाच", "paanch"),
     ("छह", "chhe"),
+    ("सहा", "chhe"),
     ("सात", "saat"),
     ("आठ", "aath"),
     ("नौ", "nau"),
+    ("नऊ", "nau"),
     ("दस", "das"),
+    ("दहा", "das"),
     ("आधा", "aadha"),
+    ("अर्धा", "aadha"),
+    ("अर्ध", "aadha"),
     ("डेढ़", "dedh"),
+    ("दीड", "dedh"),
     ("ढाई", "dhai"),
+    ("अडीच", "dhai"),
     ("सवा", "sawa"),
     ("सौ", "sau"),
+    ("शंभर", "sau"),
+]
+
+_GUJARATI_CONSONANTS = {
+    "ક": "k", "ખ": "kh", "ગ": "g", "ઘ": "gh", "ઙ": "n",
+    "ચ": "ch", "છ": "chh", "જ": "j", "ઝ": "jh", "ઞ": "n",
+    "ટ": "t", "ઠ": "th", "ડ": "d", "ઢ": "dh", "ણ": "n",
+    "ત": "t", "થ": "th", "દ": "d", "ધ": "dh", "ન": "n",
+    "પ": "p", "ફ": "ph", "બ": "b", "ભ": "bh", "મ": "m",
+    "ય": "y", "ર": "r", "લ": "l", "વ": "v", "શ": "sh",
+    "ષ": "sh", "સ": "s", "હ": "h", "ળ": "l",
+}
+_GUJARATI_VOWELS = {
+    "અ": "a", "આ": "aa", "ઇ": "i", "ઈ": "ee", "ઉ": "u", "ઊ": "oo",
+    "એ": "e", "ઐ": "ai", "ઓ": "o", "ઔ": "au", "ઋ": "ri",
+}
+_GUJARATI_MATRAS = {
+    "ા": "a", "િ": "i", "ી": "ee", "ુ": "u", "ૂ": "oo",
+    "ે": "e", "ૈ": "ai", "ો": "o", "ૌ": "au", "ૃ": "ri",
+    "ં": "n", "ઃ": "h",
+}
+_GUJARATI_HALANT = "્"
+
+
+def _transliterate_gujarati(text: str) -> str:
+    """Best-effort transliteration of Gujarati script words into Romanized characters."""
+    out: list[str] = []
+    n = len(text)
+    i = 0
+    while i < n:
+        ch = text[i]
+        if ch in _GUJARATI_CONSONANTS:
+            cons = _GUJARATI_CONSONANTS[ch]
+            i += 1
+        elif ch in _GUJARATI_VOWELS:
+            out.append(_GUJARATI_VOWELS[ch])
+            i += 1
+            continue
+        elif ch in _GUJARATI_MATRAS:
+            out.append(_GUJARATI_MATRAS[ch])
+            i += 1
+            continue
+        elif ch == _GUJARATI_HALANT:
+            i += 1
+            continue
+        else:
+            out.append(ch)
+            i += 1
+            continue
+
+        out.append(cons)
+        if i < n and text[i] == _GUJARATI_HALANT:
+            i += 1
+        elif i < n and text[i] in _GUJARATI_MATRAS:
+            out.append(_GUJARATI_MATRAS[text[i]])
+            i += 1
+        else:
+            next_ch = text[i] if i < n else ""
+            is_word_end = not next_ch or not (
+                next_ch in _GUJARATI_CONSONANTS
+                or next_ch in _GUJARATI_VOWELS
+                or next_ch in _GUJARATI_MATRAS
+                or next_ch == _GUJARATI_HALANT
+            )
+            if not is_word_end:
+                out.append("a")
+    return "".join(out)
+
+
+GUJARATI_WORD_MAP: list[tuple[str, str]] = [
+    ("ઘઉંનો લોટ", "wheat flour"),
+    ("ચોખા", "rice"),
+    ("ખાંડ", "sugar"),
+    ("ગોળ", "jaggery"),
+    ("લોટ", "atta"),
+    ("સીંગતેલ", "groundnut oil"),
+    ("તેલ", "oil"),
+    ("ઘી", "ghee"),
+    ("દૂધ", "milk"),
+    ("મીઠું", "salt"),
+    ("દાળ", "dal"),
+    ("ચા ની પત્તી", "tea leaves"),
+    ("ચા", "tea"),
+    ("બ્રેડ", "bread"),
+    ("બટાકા", "potato"),
+    ("ડુંગળી", "onion"),
+    ("સાબુ", "soap"),
+    ("કિલો", "kg"),
+    ("ગ્રામ", "g"),
+    ("લિટર", "litre"),
+    ("લીટર", "litre"),
+    ("પેકેટ", "packet"),
+    ("બોટલ", "bottle"),
+    ("રૂપિયા", "rupees"),
+    ("ખાતામાં લખજો", "udhaar likh lena"),
+    ("ખાતામાં લખો", "udhaar likh lena"),
+    ("ઉધાર લખજો", "udhaar likh lena"),
+    ("ઉધાર લખો", "udhaar likh lena"),
+    ("મોકલજો", "bhej do"),
+    ("ઉધાર", "udhaar"),
+    ("જમા કરજો", "jama"),
+    ("જમા કર્યા", "jama"),
+    ("જમા", "jama"),
+    ("રોકડા", "cash"),
+    ("આપ્યા", "de diye"),
+    ("મોકલ્યા", "bhej diye"),
+    ("કેટલા બાકી", "kitna baki"),
+    ("હિસાબ", "hisab"),
+    ("ભાઈ", "bhai"),
+    ("બહેન", "didi"),
+    ("કાકા", "uncle"),
+    ("જી", "ji"),
+    ("અને", "aur"),
+    ("એક", "ek"),
+    ("બે", "do"),
+    ("ત્રણ", "teen"),
+    ("ચાર", "char"),
+    ("પાંચ", "paanch"),
+    ("છ", "chhe"),
+    ("સાત", "saat"),
+    ("આઠ", "aath"),
+    ("નવ", "nau"),
+    ("દસ", "das"),
+    ("અડધો", "aadha"),
+    ("અડધું", "aadha"),
+    ("અડધી", "aadha"),
+    ("દોઢ", "dedh"),
+    ("અઢી", "dhai"),
+    ("સવા", "sawa"),
+    ("સો", "sau"),
 ]
 
 HINDI_NUMBERS: dict[str, float] = {
@@ -159,26 +334,36 @@ HINDI_NUMBERS: dict[str, float] = {
     "ik": 1.0,
     "one": 1.0,
     "do": 2.0,
+    "don": 2.0,
+    "be": 2.0,
     "two": 2.0,
     "teen": 3.0,
     "tin": 3.0,
+    "tran": 3.0,
     "three": 3.0,
     "char": 4.0,
     "chaar": 4.0,
     "four": 4.0,
     "paanch": 5.0,
     "panch": 5.0,
+    "pach": 5.0,
     "five": 5.0,
     "chhe": 6.0,
     "che": 6.0,
+    "saha": 6.0,
+    "chha": 6.0,
     "six": 6.0,
     "saat": 7.0,
+    "sat": 7.0,
     "seven": 7.0,
     "aath": 8.0,
+    "ath": 8.0,
     "eight": 8.0,
     "nau": 9.0,
+    "nav": 9.0,
     "nine": 9.0,
     "das": 10.0,
+    "daha": 10.0,
     "ten": 10.0,
     "gyarah": 11.0,
     "barah": 12.0,
@@ -188,11 +373,18 @@ HINDI_NUMBERS: dict[str, float] = {
     "sau": 100.0,
     "aadha": 0.5,
     "adha": 0.5,
+    "ardha": 0.5,
+    "ardho": 0.5,
     "half": 0.5,
     "paune": 0.75,
     "sawa": 1.25,
     "dedh": 1.5,
+    "deed": 1.5,
+    "dodh": 1.5,
     "dhai": 2.5,
+    "adich": 2.5,
+    "adhich": 2.5,
+    "adhi": 2.5,
 }
 
 UNIT_ALIASES: dict[str, str] = {
@@ -233,30 +425,35 @@ UNIT_ALIASES: dict[str, str] = {
     "bars": "pcs",
 }
 
-HONORIFIC_SUFFIXES = {"ji", "jee", "uncle", "aunty", "bhai", "didi", "madam", "sahab", "sir"}
+HONORIFIC_SUFFIXES = {"ji", "jee", "uncle", "aunty", "bhai", "didi", "tai", "dada", "kaka", "ben", "madam", "sahab", "sir"}
 
 QUERY_PATTERNS = re.compile(
-    r"\b(kitna\s+baki|kitna\s+baaki|baaki\s+hai|baki\s+hai|kitna\s+hisab|hisab\s+batao|"
+    r"\b(kitna\s+baki|kitna\s+baaki|kiti\s+baki|ketla\s+baki|baaki\s+hai|baki\s+hai|"
+    r"baki\s+ahet|baki\s+che|kitna\s+hisab|hisab\s+batao|hisab|"
     r"balance|total\s+kitna|last\s+month|pichli\s+baar|kitna\s+liya|how\s+much\s+owe)\b",
     re.IGNORECASE,
 )
 CREDIT_PATTERNS = re.compile(
-    r"\b(likha?\s*lena|likh\s*lena|likh\s*do|likh\s*lo|likhna|udhaar|udhar|khate\s+mein|"
+    r"\b(likha?\s*lena|likh\s*lena|likh\s*do|likh\s*lo|likhna|liha|lihun\s+theva|lakhjo|lakho|"
+    r"udhaar|udhar|khate\s+mein|khatyat|khatavar|khatama|"
     r"khata|baki\s+likh|baaki\s+likh|baki\s+khate|on\s+credit|on\s+account|sham\s+ko\s+pay|baad\s+mein)\b",
     re.IGNORECASE,
 )
 PAYMENT_PATTERNS = re.compile(
-    r"\b(de\s+diye|de\s+diya|bhej\s+diye|bhej\s+diya|jama|upi|gpay|phonepe|paytm|"
+    r"\b(de\s+diye|de\s+diya|dile|aapya|bhej\s+diye|bhej\s+diya|jama|upi|gpay|phonepe|paytm|"
     r"cash\s+diya|cash\s+le\s+lo|abhi\s+le\s+lo|paid|payment|hisab\s+clear|kar\s+diya)\b",
     re.IGNORECASE,
 )
 
 
 def _normalize_text(text: str) -> str:
-    out = text.translate(DEVANAGARI_DIGITS)
-    for src, dst in DEVANAGARI_WORD_MAP:
-        out = out.replace(src, f" {dst} ")
+    out = text.translate(DEVANAGARI_DIGITS).translate(GUJARATI_DIGITS)
+    for src, dst in sorted(DEVANAGARI_WORD_MAP, key=lambda p: len(p[0]), reverse=True):
+        out = re.sub(rf"(?<![\u0900-\u097F]){re.escape(src)}(?![\u0900-\u097F])", f" {dst} ", out)
+    for src, dst in sorted(GUJARATI_WORD_MAP, key=lambda p: len(p[0]), reverse=True):
+        out = re.sub(rf"(?<![\u0A80-\u0AFF]){re.escape(src)}(?![\u0A80-\u0AFF])", f" {dst} ", out)
     out = _transliterate_devanagari(out)
+    out = _transliterate_gujarati(out)
     out = re.sub(r"\s+", " ", out).strip()
     return out
 
@@ -403,11 +600,12 @@ def _replace_number_words(segment: str) -> str:
 
 def _clean_item_name(raw_name: str) -> str:
     noise_words = {
-        "bhaiya", "didi", "please", "send", "bhej", "do", "dena", "bhejwa",
-        "likh", "likha", "lena", "lo", "likhna", "khate", "mein", "udhaar", "udhar",
+        "bhaiya", "didi", "dada", "tai", "kaka", "ben", "please", "send", "bhej", "do", "dena", "bhejwa",
+        "pathva", "mokaljo", "likh", "likha", "lena", "lo", "likhna", "liha", "lakhjo", "lakho",
+        "khate", "mein", "khatyat", "khatama", "udhaar", "udhar",
         "on", "credit", "account", "paid", "cash", "upi", "gpay", "via", "abhi",
-        "le", "baki", "baaki", "jaldi", "aur", "and", "ke", "liye", "sham", "ki",
-        "party", "de", "ko", "ne", "ka", "hua", "at", "rupees", "rs",
+        "le", "baki", "baaki", "jaldi", "aur", "ani", "ane", "and", "ke", "liye", "sham", "ki",
+        "party", "de", "ko", "ne", "ka", "hua", "at", "rupees", "rs", "ahet", "che",
     }
     words = re.findall(r"[A-Za-z0-9\-/]+", raw_name)
     kept = [w for w in words if w.lower() not in noise_words]
@@ -470,7 +668,7 @@ def _fallback_extract(raw_text: str, customers: list[dict[str, Any]]) -> dict[st
 
     # Also catch combined e.g. "500g poha" or "500gm kaju"
     compact_body = re.sub(r"(\d+(?:\.\d+)?)(kg|gm|g|ml|l)\b", r"\1 \2", norm_body, flags=re.IGNORECASE)
-    chunks = re.split(r",|;|\band\b|\baur\b", compact_body, flags=re.IGNORECASE)
+    chunks = re.split(r",|;|\band\b|\baur\b|\bani\b|\bane\b", compact_body, flags=re.IGNORECASE)
 
     items: list[dict[str, Any]] = []
     for chunk in chunks:
@@ -729,8 +927,10 @@ def extract_message(shopkeeper_id: int, raw_text: str) -> tuple[dict[str, Any], 
     ]
     system_prompt = (
         "You are an extraction assistant for an Indian neighbourhood kirana shopkeeper.\n"
-        "Convert incoming English/Hindi/Hinglish WhatsApp or SMS messages into strict JSON.\n"
-        "Handle Hindi number words (ek=1, do=2, teen=3, paanch=5, aadha=0.5, dedh=1.5, dhai=2.5, sawa=1.25).\n"
+        "Convert incoming English, Hindi (Devanagari/Hinglish), Marathi (मराठी/Roman Marathi), "
+        "or Gujarati (ગુજરાતી/Gujlish) WhatsApp or SMS messages into strict JSON.\n"
+        "Handle regional number words (ek=1, do/don/be=2, teen/tran=3, paanch/pach=5, aadha/ardha=0.5, "
+        "dedh/dodh=1.5, dhai/adich=2.5, sawa=1.25).\n"
         "NEVER guess item prices: if price is not stated in the message, set unit_price and line_total to null.\n\n"
         f"{memory_block}\n\n"
         "Known customers:\n" + "\n".join(roster_lines) + "\n\n"

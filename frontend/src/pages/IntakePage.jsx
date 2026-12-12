@@ -1,12 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Inbox, Send, Sparkles, Zap } from "lucide-react";
 import { apiRequest, formatINR } from "../api/client";
 import ConfirmCard from "../components/ConfirmCard";
+import { useLanguage } from "../i18n/LanguageContext";
+
+const SAMPLE_LANG_TABS = [
+  { id: "all", label: "All" },
+  { id: "hinglish", label: "Hinglish" },
+  { id: "hi", label: "हिन्दी" },
+  { id: "mr", label: "मराठी" },
+  { id: "gu", label: "ગુજરાતી" },
+  { id: "en", label: "English" },
+];
 
 export default function IntakePage({ customers, onConfirmed, onWarning }) {
+  const { t } = useLanguage();
   const [message, setMessage] = useState("");
   const [channel, setChannel] = useState("whatsapp");
   const [samples, setSamples] = useState([]);
+  const [sampleLangFilter, setSampleLangFilter] = useState("all");
   const [pending, setPending] = useState([]);
   const [showSamples, setShowSamples] = useState(true);
   const [extracting, setExtracting] = useState(false);
@@ -124,14 +136,19 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
     }
   }
 
+  const filteredSamples = useMemo(() => {
+    if (sampleLangFilter === "all") return samples;
+    return samples.filter((s) => (s.lang || "hinglish") === sampleLangFilter);
+  }, [samples, sampleLangFilter]);
+
   return (
     <div className="space-y-5">
       <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-stone-900">WhatsApp / SMS Message Intake</h2>
+            <h2 className="text-sm font-bold text-stone-900">{t("intakeTitle")}</h2>
             <p className="text-xs text-stone-500">
-              English, Hindi, Hinglish, or Hindi number words (e.g. &ldquo;do kg atta, aadha litre tel&rdquo;).
+              {t("intakeSubtitle")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -166,7 +183,7 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
             rows={3}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Paste message here, e.g. Sharma ji: bhaiya 2 kg atta, 1 litre tel likha lena"
+            placeholder={t("quickExtractPlaceholder")}
             className="w-full rounded-2xl border border-stone-300 p-3 text-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
           />
 
@@ -195,18 +212,36 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              {extracting ? "Extracting..." : "Extract Entry"}
+              {extracting ? t("extractingBtn") : t("extractBtn")}
             </button>
           </div>
         </form>
 
         {showSamples && (
           <div className="mt-4 border-t border-stone-100 pt-3">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-              Tap a sample to edit or click Extract ⚡ to run immediately
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                {t("sampleMessagesHeading")}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {SAMPLE_LANG_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSampleLangFilter(tab.id)}
+                    className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold transition ${
+                      sampleLangFilter === tab.id
+                        ? "bg-emerald-700 text-white"
+                        : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-              {samples.map((s, idx) => (
+              {filteredSamples.map((s, idx) => (
                 <div
                   key={idx}
                   className="flex flex-col justify-between rounded-xl border border-stone-200 bg-stone-50 p-2.5 transition hover:border-emerald-400"

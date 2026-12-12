@@ -16,11 +16,13 @@ import {
 import { apiRequest, formatDateTime, formatINR } from "../api/client";
 import ConfirmCard from "../components/ConfirmCard";
 import StatCard from "../components/StatCard";
+import { useLanguage } from "../i18n/LanguageContext";
 
 const QUICK_CHIPS = [
   "Sharma ji: bhaiya 2 kg atta, 1 litre tel likha lena",
   "Rekha didi: 200 de diye",
-  "Sharma ko 2 packet bread aur 1 litre doodh bhej dena",
+  "मीना जी: दादा दोन किलो तांदूळ आणि अर्धा किलो साखर खात्यावर लिहा",
+  "રેખા દીદી: ૨૦૦ રૂપિયા UPI થી જમા કર્યા છે",
 ];
 
 export default function DashboardPage({
@@ -31,6 +33,7 @@ export default function DashboardPage({
   onRefresh,
   onWarning,
 }) {
+  const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const [filterTab, setFilterTab] = useState("all");
   const [showAddCustomer, setShowAddCustomer] = useState(false);
@@ -196,27 +199,27 @@ export default function DashboardPage({
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard
-          label="Total Udhaar"
+          label={t("totalOutstanding")}
           value={formatINR(summary.total_outstanding)}
-          sublabel={`${summary.customers_with_dues || 0} customers owe`}
+          sublabel={`${summary.customers_with_dues || 0} ${t("customersWithDues").toLowerCase()}`}
           tone={summary.total_outstanding > 0 ? "amber" : "emerald"}
         />
         <StatCard
-          label="Overdue 14d+"
+          label={t("filterOverdue")}
           value={String(summary.overdue_14d_count || 0)}
-          sublabel="Need polite reminder"
+          sublabel={t("remindBtn")}
           tone={summary.overdue_14d_count > 0 ? "rose" : "neutral"}
         />
         <StatCard
-          label="Today's Orders"
+          label={t("todaysOrders")}
           value={String(summary.today_orders_count || 0)}
           sublabel={formatINR(summary.today_orders_value)}
           tone="neutral"
         />
         <StatCard
-          label="Today Collected"
+          label={t("todaysCollections")}
           value={formatINR(summary.today_collections)}
-          sublabel="Cash & UPI entries"
+          sublabel="Cash & UPI"
           tone="emerald"
         />
       </div>
@@ -230,10 +233,10 @@ export default function DashboardPage({
             </div>
             <div>
               <h2 className="text-xs font-bold text-emerald-950 sm:text-sm">
-                Instant WhatsApp / SMS Entry
+                {t("quickExtractTitle")}
               </h2>
               <p className="text-[11px] text-emerald-800">
-                Paste any Hinglish, Hindi, or English message — or tap a chip below to watch AI extraction live.
+                {t("intakeSubtitle")}
               </p>
             </div>
           </div>
@@ -244,7 +247,7 @@ export default function DashboardPage({
             className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
-            Full Queue
+            {t("navIntake")}
             {summary.pending_confirmations > 0 && (
               <span className="ml-1 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-stone-950">
                 {summary.pending_confirmations}
@@ -264,7 +267,7 @@ export default function DashboardPage({
             type="text"
             value={quickMsg}
             onChange={(e) => setQuickMsg(e.target.value)}
-            placeholder="e.g. Sharma ji: bhaiya 2 kg atta, 1 litre tel likha lena"
+            placeholder={t("quickExtractPlaceholder")}
             className="flex-1 rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
           />
           <button
@@ -273,7 +276,7 @@ export default function DashboardPage({
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
-            {extractingQuick ? "Extracting..." : "Extract"}
+            {extractingQuick ? t("extractingBtn") : t("extractBtn")}
           </button>
         </form>
 
@@ -334,7 +337,7 @@ export default function DashboardPage({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search customer..."
+                  placeholder={t("searchCustomers")}
                   className="w-36 rounded-xl border border-stone-200 py-1.5 pl-8 pr-2.5 text-xs outline-none focus:border-emerald-600 sm:w-52"
                 />
               </div>
@@ -343,17 +346,17 @@ export default function DashboardPage({
                 onClick={() => setShowAddCustomer((v) => !v)}
                 className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
               >
-                <Plus className="h-3.5 w-3.5" /> Add
+                <Plus className="h-3.5 w-3.5" /> {t("addCustomer")}
               </button>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
             {[
-              { id: "all", label: `All (${customers.length})` },
-              { id: "dues", label: `With Dues (${summary.customers_with_dues || 0})` },
-              { id: "overdue", label: `Overdue 14d+ (${summary.overdue_14d_count || 0})` },
-              { id: "settled", label: "Settled" },
+              { id: "all", label: `${t("filterAll")} (${customers.length})` },
+              { id: "dues", label: `${t("filterDues")} (${summary.customers_with_dues || 0})` },
+              { id: "overdue", label: `${t("filterOverdue")} (${summary.overdue_14d_count || 0})` },
+              { id: "settled", label: t("filterSettled") },
             ].map((pill) => (
               <button
                 key={pill.id}
@@ -475,7 +478,7 @@ export default function DashboardPage({
                             title="Quick payment"
                           >
                             <IndianRupee className="h-3 w-3" />
-                            <span>Pay</span>
+                            <span>{t("payBtn")}</span>
                           </button>
                           <button
                             type="button"
@@ -484,7 +487,7 @@ export default function DashboardPage({
                             title="Draft polite payment reminder"
                           >
                             <BellRing className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">Remind</span>
+                            <span className="hidden sm:inline">{t("remindBtn")}</span>
                           </button>
                         </>
                       )}
@@ -541,7 +544,7 @@ export default function DashboardPage({
         <div className="flex items-center justify-between border-b border-stone-100 p-4">
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-4 w-4 text-emerald-700" />
-            <h2 className="text-sm font-bold text-stone-900">Today&apos;s Orders</h2>
+            <h2 className="text-sm font-bold text-stone-900">{t("todaysOrders")}</h2>
           </div>
           <span className="text-xs font-medium text-stone-500">
             {todayOrders.length} {todayOrders.length === 1 ? "order" : "orders"}

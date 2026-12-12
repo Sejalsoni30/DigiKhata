@@ -1,12 +1,27 @@
-import { useState } from "react";
-import { Check, Copy, MessageCircle, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Copy, Languages, MessageCircle, X } from "lucide-react";
 import { formatINR } from "../api/client";
+import { useLanguage } from "../i18n/LanguageContext";
 
-export default function ReminderModal({ reminder, onClose }) {
+const REMINDER_LANGS = [
+  { code: "hi", label: "Hinglish / हिन्दी" },
+  { code: "en", label: "English" },
+  { code: "mr", label: "मराठी" },
+  { code: "gu", label: "ગુજરાતી" },
+];
+
+export default function ReminderModal({ reminder, onChangeLanguage, onClose }) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState(reminder?.draft || "");
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    setDraft(reminder?.draft || "");
+  }, [reminder]);
+
   if (!reminder) return null;
+
+  const activeDraftLang = reminder.language || "hi";
 
   async function handleCopy() {
     try {
@@ -14,7 +29,6 @@ export default function ReminderModal({ reminder, onClose }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback for non-HTTPS contexts
       const area = document.createElement("textarea");
       area.value = draft;
       document.body.appendChild(area);
@@ -36,10 +50,10 @@ export default function ReminderModal({ reminder, onClose }) {
             </div>
             <div>
               <h3 className="text-base font-bold text-stone-900">
-                Payment Reminder — {reminder.customer_name}
+                {t("reminderTitle")} — {reminder.customer_name}
               </h3>
               <p className="text-xs text-stone-500 tabular-nums">
-                Ledger balance: {formatINR(reminder.balance)}
+                {formatINR(reminder.balance)}
               </p>
             </div>
           </div>
@@ -52,9 +66,34 @@ export default function ReminderModal({ reminder, onClose }) {
           </button>
         </div>
 
+        {onChangeLanguage && (
+          <div className="mt-3">
+            <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+              <Languages className="h-3.5 w-3.5 text-emerald-700" />
+              {t("reminderLangLabel")}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {REMINDER_LANGS.map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => onChangeLanguage(reminder.customer_id, opt.code)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                    activeDraftLang === opt.code
+                      ? "bg-emerald-700 text-white shadow-xs"
+                      : "border border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mt-4">
           <label className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-            Editable WhatsApp / SMS Draft
+            {t("reminderDraftLabel")}
           </label>
           <textarea
             rows={5}
@@ -75,7 +114,7 @@ export default function ReminderModal({ reminder, onClose }) {
             onClick={onClose}
             className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50"
           >
-            Close
+            {t("close")}
           </button>
           <button
             type="button"
@@ -83,7 +122,7 @@ export default function ReminderModal({ reminder, onClose }) {
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800"
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copied!" : "Copy Draft"}
+            {copied ? t("copied") : t("copyDraft")}
           </button>
         </div>
       </div>

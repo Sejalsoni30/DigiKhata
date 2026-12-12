@@ -90,6 +90,7 @@ class CustomerCreateRequest(BaseModel):
 
 class ChatTurnRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
+    lang: str = Field(default="auto", max_length=16)
 
 
 class CorrectMemoryRequest(BaseModel):

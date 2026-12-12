@@ -1,15 +1,37 @@
 import { useEffect, useState } from "react";
 import { Bot, Brain, ChevronDown, ChevronUp, Database, Send, User } from "lucide-react";
 import { apiRequest } from "../api/client";
+import { useLanguage } from "../i18n/LanguageContext";
 
-const QUICK_PROMPTS = [
-  "Who hasn't paid in 2 weeks?",
-  "How much does Sharma ji owe?",
-  "What did Rekha buy last month?",
-  "Total udhaar summary",
-];
+const QUICK_PROMPTS_BY_LANG = {
+  en: [
+    "Who hasn't paid in 2 weeks?",
+    "How much does Sharma ji owe?",
+    "What did Rekha buy last month?",
+    "Total udhaar summary",
+  ],
+  hi: [
+    "2 हफ्ते से किसने पैसे नहीं दिए?",
+    "शर्मा जी का कितना उधार बाकी है?",
+    "रेखा जी ने पिछली बार क्या लिया?",
+    "कुल उधार का हिसाब बताएं",
+  ],
+  mr: [
+    "२ आठवड्यांपासून कोणी पैसे दिले नाहीत?",
+    "शर्मा जीकडे किती उधार बाकी आहे?",
+    "रेखा ताईंनी मागील वेळी काय घेतले?",
+    "एकूण उधार हिशोब सांगा",
+  ],
+  gu: [
+    "૨ અઠવાડિયાથી કોણે પૈસા આપ્યા નથી?",
+    "શર્મા જીના કેટલા બાકી છે?",
+    "રેખા બહેને છેલ્લે શું લીધું?",
+    "કુલ ઉધાર હિસાબ બતાવો",
+  ],
+};
 
 export default function AssistantPage({ onWarning }) {
+  const { lang, t } = useLanguage();
   const [history, setHistory] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -38,7 +60,7 @@ export default function AssistantPage({ onWarning }) {
     try {
       const res = await apiRequest("/api/chat", {
         method: "POST",
-        body: JSON.stringify({ message: clean }),
+        body: JSON.stringify({ message: clean, lang }),
       });
       if (res.memory_warning && onWarning) onWarning(res.memory_warning);
       setHistory(res.history || []);
@@ -54,14 +76,16 @@ export default function AssistantPage({ onWarning }) {
     }
   }
 
+  const quickPrompts = QUICK_PROMPTS_BY_LANG[lang] || QUICK_PROMPTS_BY_LANG.en;
+
   return (
     <div className="flex h-[calc(100vh-11rem)] flex-col rounded-2xl border border-stone-200 bg-white shadow-sm sm:h-[calc(100vh-8.5rem)]">
       <div className="border-b border-stone-100 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-stone-900">Khata Assistant</h2>
+            <h2 className="text-sm font-bold text-stone-900">{t("assistantTitle")}</h2>
             <p className="text-xs text-stone-500">
-              Grounded in SQLite ledger numbers + Geniffy long-term memory (Recall &rarr; Respond &rarr; Remember).
+              {t("assistantSubtitle")}
             </p>
           </div>
           <div className="flex items-center gap-1.5 text-[10px] font-semibold">
@@ -75,7 +99,7 @@ export default function AssistantPage({ onWarning }) {
         </div>
 
         <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {QUICK_PROMPTS.map((q) => (
+          {quickPrompts.map((q) => (
             <button
               key={q}
               type="button"
@@ -175,7 +199,7 @@ export default function AssistantPage({ onWarning }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask e.g. Who hasn't paid in 2 weeks?"
+          placeholder={t("assistantPlaceholder")}
           className="flex-1 rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-600"
         />
         <button
@@ -184,7 +208,7 @@ export default function AssistantPage({ onWarning }) {
           className="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
         >
           <Send className="h-3.5 w-3.5" />
-          Ask
+          {t("sendBtn")}
         </button>
       </form>
     </div>

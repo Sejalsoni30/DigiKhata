@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { apiRequest, formatDateTime, formatINR } from "../api/client";
+import { useLanguage } from "../i18n/LanguageContext";
 import { syncCustomerDetailToFirestore } from "../lib/firebase";
 
 export default function CustomerDetailPage({
@@ -18,6 +19,7 @@ export default function CustomerDetailPage({
   onChanged,
   onWarning,
 }) {
+  const { t } = useLanguage();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -118,7 +120,7 @@ export default function CustomerDetailPage({
           onClick={onBack}
           className="inline-flex items-center gap-1 text-xs font-semibold text-stone-600"
         >
-          <ArrowLeft className="h-4 w-4" /> Back to Khata
+          <ArrowLeft className="h-4 w-4" /> {t("backToKhata")}
         </button>
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
           {error || "Customer not found."}
@@ -137,7 +139,7 @@ export default function CustomerDetailPage({
           onClick={onBack}
           className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Khata
+          <ArrowLeft className="h-3.5 w-3.5" /> {t("backToKhata")}
         </button>
 
         <button
@@ -146,7 +148,7 @@ export default function CustomerDetailPage({
           className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
         >
           <BellRing className="h-3.5 w-3.5" />
-          Draft Reminder
+          {t("remindBtn")}
         </button>
       </div>
 

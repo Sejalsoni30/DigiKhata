@@ -17,6 +17,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { formatINR } from "../api/client";
+import { LanguageSwitcher, useLanguage } from "../i18n/LanguageContext";
 
 const FEATURES = [
   {
@@ -76,7 +77,7 @@ const DEMO_SCENARIOS = [
   },
   {
     id: "hindi_devanagari",
-    badge: "Devanagari + Hindi Numbers",
+    badge: "Hindi (हिन्दी) + Numbers",
     sender: "मनोज जी",
     time: "12:25 PM",
     text: "भैया दो किलो चीनी और एक पैकेट चाय पत्ती उधार लिख लेना",
@@ -91,6 +92,40 @@ const DEMO_SCENARIOS = [
       { name: "Tea Leaves (चाय पत्ती)", qty: 1, unit: "pcs", defaultPrice: 140 },
     ],
     memoryNote: "Manoj Tiwari shops in the morning and clears dues every Saturday.",
+  },
+  {
+    id: "marathi_credit",
+    badge: "Marathi (मराठी)",
+    sender: "मीना ताई",
+    time: "12:55 PM",
+    text: "दादा दोन किलो तांदूळ आणि अर्धा किलो साखर खात्यावर लिहा",
+    customer: "Meena Nair",
+    aliases: "aka Meena didi",
+    type: "order",
+    mode: "credit",
+    confidence: 0.75,
+    reason: "Marathi qty ('दोन'=2, 'अर्धा'=0.5) parsed — confirm ₹",
+    items: [
+      { name: "Rice (तांदूळ)", qty: 2, unit: "kg", defaultPrice: 150 },
+      { name: "Sugar (साखर)", qty: 0.5, unit: "kg", defaultPrice: 24 },
+    ],
+    memoryNote: "Meena Nair regularly buys kolam rice and organic pulses.",
+  },
+  {
+    id: "gujarati_payment",
+    badge: "Gujarati (ગુજરાતી)",
+    sender: "રેખા દીદી",
+    time: "01:15 PM",
+    text: "૨૦૦ રૂપિયા UPI થી જમા કર્યા છે",
+    customer: "Rekha Gupta",
+    aliases: "aka Rekha didi",
+    type: "payment",
+    mode: "paid",
+    confidence: 0.94,
+    reason: null,
+    paymentAmount: 200,
+    items: [],
+    memoryNote: "Gujarati digits (૨૦૦ -> 200) & UPI settlement recognized automatically.",
   },
   {
     id: "ambiguous",
@@ -118,9 +153,11 @@ const INITIAL_LEDGER = {
   "Deepak Sharma": 50,
   "Rekha Gupta": 790,
   "Manoj Tiwari": 122,
+  "Meena Nair": 420,
 };
 
 export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoError }) {
+  const { t } = useLanguage();
   const [selectedId, setSelectedId] = useState(DEMO_SCENARIOS[0].id);
   const [balances, setBalances] = useState(INITIAL_LEDGER);
   const [pickedCustomer, setPickedCustomer] = useState("R.K. Sharma");
@@ -221,12 +258,13 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
           </div>
 
           <div className="flex items-center gap-2">
+            <LanguageSwitcher compact />
             <button
               type="button"
               onClick={onGoLogin}
               className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
             >
-              Login
+              {t("login")}
             </button>
             <button
               type="button"
@@ -234,7 +272,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
               disabled={demoLoading}
               className="rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60"
             >
-              {demoLoading ? "Opening..." : "Try demo"}
+              {demoLoading ? t("openingDemo") : t("tryDemo")}
             </button>
           </div>
         </div>
@@ -245,19 +283,19 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
         <section className="mx-auto max-w-3xl text-center">
           <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
             <Sparkles className="h-3.5 w-3.5" />
-            Interactive Neighbourhood Kirana Khata
+            English · हिन्दी · Hinglish · मराठी · ગુજરાતી
           </div>
 
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-stone-900 sm:text-5xl">
-            DigiKhata
+            {t("appName")}
           </h1>
 
           <p className="mt-2.5 text-lg font-semibold text-emerald-800 sm:text-2xl">
-            Turn WhatsApp messages into a digital khata
+            {t("tagline")}
           </p>
 
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-stone-600 sm:text-base">
-            Paste English, Hindi, or Hinglish messages — confirm prices or ambiguous names in one tap, keep rupee balances exact in SQLite, and let Geniffy remember every customer across sessions.
+            {t("heroDesc")}
           </p>
 
           {demoError && (
@@ -273,7 +311,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
               disabled={demoLoading}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-emerald-800 disabled:opacity-60 sm:w-auto"
             >
-              {demoLoading ? "Opening live khata..." : "Try demo"}
+              {demoLoading ? t("openingDemo") : t("tryDemo")}
               <ArrowRight className="h-4 w-4" />
             </button>
             <button
@@ -282,14 +320,18 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
               disabled={demoLoading}
               className="inline-flex w-full items-center justify-center rounded-xl border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 transition hover:bg-stone-100 disabled:opacity-60 sm:w-auto"
             >
-              Login
+              {t("login")}
             </button>
           </div>
         </section>
 
         {/* Three Feature Cards */}
         <section className="mt-10 grid gap-4 sm:grid-cols-3">
-          {FEATURES.map((feat) => {
+          {[
+            { title: t("feature1Title"), description: t("feature1Desc"), icon: MessageSquareText },
+            { title: t("feature2Title"), description: t("feature2Desc"), icon: IndianRupee },
+            { title: t("feature3Title"), description: t("feature3Desc"), icon: Brain },
+          ].map((feat) => {
             const Icon = feat.icon;
             return (
               <div

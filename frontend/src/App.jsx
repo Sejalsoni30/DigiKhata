@@ -10,6 +10,7 @@ import {
   MessageSquarePlus,
 } from "lucide-react";
 import { apiRequest } from "./api/client";
+import { LanguageSwitcher, useLanguage } from "./i18n/LanguageContext";
 import {
   signOutFirebase,
   subscribeToFirebaseAuth,
@@ -26,10 +27,10 @@ import LandingPage from "./pages/LandingPage";
 import MemoryPage from "./pages/MemoryPage";
 
 const NAV_ITEMS = [
-  { id: "dashboard", path: "/dashboard", label: "Khata", icon: LayoutDashboard },
-  { id: "intake", path: "/intake", label: "Intake", icon: MessageSquarePlus },
-  { id: "assistant", path: "/assistant", label: "Ask AI", icon: Bot },
-  { id: "memory", path: "/memory", label: "Memory", icon: Brain },
+  { id: "dashboard", path: "/dashboard", labelKey: "navDashboard", icon: LayoutDashboard },
+  { id: "intake", path: "/intake", labelKey: "navIntake", icon: MessageSquarePlus },
+  { id: "assistant", path: "/assistant", labelKey: "navAssistant", icon: Bot },
+  { id: "memory", path: "/memory", labelKey: "navMemory", icon: Brain },
 ];
 
 function parseRoute(pathname) {
@@ -46,6 +47,7 @@ function parseRoute(pathname) {
 }
 
 export default function App() {
+  const { lang, t } = useLanguage();
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [user, setUser] = useState(null);
   const [firebaseUser, setFirebaseUser] = useState(null);
@@ -198,9 +200,10 @@ export default function App() {
     }
   }
 
-  async function handleOpenReminder(customerId) {
+  async function handleOpenReminder(customerId, targetLang = lang) {
     try {
-      const res = await apiRequest(`/api/customers/${customerId}/reminder`);
+      const q = encodeURIComponent(targetLang || "hi");
+      const res = await apiRequest(`/api/customers/${customerId}/reminder?lang=${q}`);
       if (res.memory_warning) setWarning(res.memory_warning);
       setReminder(res);
     } catch (err) {
@@ -211,7 +214,7 @@ export default function App() {
   if (checkingAuth) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stone-50 text-xs text-stone-500">
-        Loading DigiKhata...
+        {t("loadingApp")}
       </div>
     );
   }
@@ -280,7 +283,7 @@ export default function App() {
               >
                 <span className="flex items-center gap-2.5">
                   <Icon className="h-4 w-4" />
-                  {item.label}
+                  {t(item.labelKey)}
                 </span>
                 {item.id === "intake" && pendingCount > 0 && (
                   <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-stone-950">
@@ -292,7 +295,10 @@ export default function App() {
           })}
         </nav>
 
-        <div className="border-t border-stone-100 pt-3 space-y-1">
+        <div className="border-t border-stone-100 pt-3 space-y-2">
+          <div className="px-1">
+            <LanguageSwitcher />
+          </div>
           <div className="px-2 pb-1 text-[11px] text-stone-500">
             <div className="truncate font-semibold text-stone-800">{user.name}</div>
             <div className="truncate font-mono text-[10px]">space: user_{user.id}</div>
@@ -325,7 +331,7 @@ export default function App() {
             className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100"
           >
             <LogOut className="h-4 w-4" />
-            Logout
+            {t("logout")}
           </button>
         </div>
       </aside>
@@ -348,6 +354,7 @@ export default function App() {
             </div>
           </button>
           <div className="flex items-center gap-1.5">
+            <LanguageSwitcher compact />
             {(user.email === "ramesh@kirana-demo.in" || user.email === "sunita@provision-demo.in") && (
               <button
                 type="button"
@@ -424,7 +431,7 @@ export default function App() {
               }`}
             >
               <Icon className="h-5 w-5" />
-              <span className="mt-0.5">{item.label}</span>
+              <span className="mt-0.5">{t(item.labelKey)}</span>
               {item.id === "intake" && pendingCount > 0 && (
                 <span className="absolute right-4 top-1.5 rounded-full bg-amber-400 px-1.5 text-[9px] font-bold text-stone-950">
                   {pendingCount}
@@ -435,7 +442,11 @@ export default function App() {
         })}
       </nav>
 
-      <ReminderModal reminder={reminder} onClose={() => setReminder(null)} />
+      <ReminderModal
+        reminder={reminder}
+        onChangeLanguage={(cid, nextLang) => handleOpenReminder(cid, nextLang)}
+        onClose={() => setReminder(null)}
+      />
     </div>
   );
 }

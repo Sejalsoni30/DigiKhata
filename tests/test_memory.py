@@ -327,12 +327,71 @@ def test_firebase_auth_token_exchange() -> tuple[bool, str]:
             settings.llm_provider = orig_llm
 
 
+def test_multilang_marathi_gujarati_support() -> tuple[bool, str]:
+    """Verify Marathi and Gujarati extraction + multi-language payment reminders."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db_path = Path(tmpdir) / "multilang_test.db"
+        from app.config import settings
+        from app.db import init_db
+        from app.seed import seed_if_empty
+        from app.services.extractor import _fallback_extract, _load_shopkeeper_customers
+        from app.services.ledger_service import build_payment_reminder
+
+        orig_db = settings.database_path
+        orig_llm = settings.llm_provider
+        settings.database_path = db_path
+        settings.llm_provider = "fallback"
+        try:
+            init_db(db_path)
+            seed_if_empty()
+            customers = _load_shopkeeper_customers(1)
+
+            # Marathi credit order with Marathi digits/number words
+            mr_ext = _fallback_extract(
+                "मीना जी: दादा दोन किलो तांदूळ आणि अर्धा किलो साखर खात्यावर लिहा",
+                customers,
+            )
+            assert mr_ext["type"] == "order", f"Expected Marathi order, got {mr_ext}"
+            assert mr_ext["credit_or_paid"] == "credit"
+            assert len(mr_ext["items"]) == 2, f"Expected 2 Marathi items, got {mr_ext['items']}"
+            assert mr_ext["items"][0]["qty"] == 2.0
+            assert mr_ext["items"][1]["qty"] == 0.5
+            assert mr_ext["customer_name"] == "Meena Nair", f"Expected Meena Nair, got {mr_ext['customer_name']}"
+
+            # Gujarati UPI payment with Gujarati numerals
+            gu_ext = _fallback_extract(
+                "રેખા દીદી: ૨૦૦ રૂપિયા UPI થી જમા કર્યા છે",
+                customers,
+            )
+            assert gu_ext["type"] == "payment", f"Expected Gujarati payment, got {gu_ext}"
+            assert gu_ext["payment_amount"] == 200.0, f"Expected 200.0, got {gu_ext['payment_amount']}"
+            assert gu_ext["customer_name"] == "Rekha Gupta", f"Expected Rekha Gupta, got {gu_ext['customer_name']}"
+
+            # Polite reminders across all 4 languages
+            cust_id = mr_ext["matched_customer_id"]
+            assert cust_id is not None
+            r_en = build_payment_reminder(1, "Ramesh Kirana Store", cust_id, lang="en")
+            r_hi = build_payment_reminder(1, "Ramesh Kirana Store", cust_id, lang="hi")
+            r_mr = build_payment_reminder(1, "Ramesh Kirana Store", cust_id, lang="mr")
+            r_gu = build_payment_reminder(1, "Ramesh Kirana Store", cust_id, lang="gu")
+            assert "balance" in r_en["draft"].lower()
+            assert "baaki" in r_hi["draft"].lower()
+            assert "नमस्कार" in r_mr["draft"] and "खात्यात" in r_mr["draft"]
+            assert "નમસ્તે" in r_gu["draft"] and "ખાતામાં" in r_gu["draft"]
+
+            return True, "Marathi + Gujarati extraction and 4-language reminders (EN/HI/MR/GU) verified."
+        finally:
+            settings.database_path = orig_db
+            settings.llm_provider = orig_llm
+
+
 def main() -> int:
     tests = [
         ("test_geniffy_roundtrip_and_cleanup", test_geniffy_roundtrip_and_cleanup),
         ("test_space_isolation_no_override", test_space_isolation_no_override),
         ("test_ledger_balance_computation", test_ledger_balance_computation),
         ("test_firebase_auth_token_exchange", test_firebase_auth_token_exchange),
+        ("test_multilang_marathi_gujarati_support", test_multilang_marathi_gujarati_support),
     ]
 
     all_passed = True

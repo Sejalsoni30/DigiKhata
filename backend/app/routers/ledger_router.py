@@ -111,6 +111,7 @@ def add_customer_adjustment(
 @router.get("/customers/{customer_id}/reminder")
 def payment_reminder(
     customer_id: int,
+    lang: str = "hi",
     user: AuthenticatedShopkeeper = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Generate a polite, editable payment-reminder draft grounded in SQLite balance + Geniffy context."""
@@ -120,6 +121,12 @@ def payment_reminder(
     hint = ""
     if briefing_res.ok and briefing_res.data and briefing_res.data != EMPTY_BRIEFING_FALLBACK:
         hint = str(briefing_res.data)
-    reminder = build_payment_reminder(user.id, user.shop_name, customer_id, memory_context=hint)
+    reminder = build_payment_reminder(
+        user.id,
+        user.shop_name,
+        customer_id,
+        memory_context=hint,
+        lang=lang,
+    )
     reminder["memory_warning"] = briefing_res.error if not briefing_res.ok else None
     return reminder

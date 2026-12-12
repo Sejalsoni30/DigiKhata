@@ -15,23 +15,55 @@ import AssistantPage from "./pages/AssistantPage";
 import CustomerDetailPage from "./pages/CustomerDetailPage";
 import DashboardPage from "./pages/DashboardPage";
 import IntakePage from "./pages/IntakePage";
+import LandingPage from "./pages/LandingPage";
 import MemoryPage from "./pages/MemoryPage";
 
 const NAV_ITEMS = [
-  { id: "dashboard", label: "Khata", icon: LayoutDashboard },
-  { id: "intake", label: "Intake", icon: MessageSquarePlus },
-  { id: "assistant", label: "Ask AI", icon: Bot },
-  { id: "memory", label: "Memory", icon: Brain },
+  { id: "dashboard", path: "/dashboard", label: "Khata", icon: LayoutDashboard },
+  { id: "intake", path: "/intake", label: "Intake", icon: MessageSquarePlus },
+  { id: "assistant", path: "/assistant", label: "Ask AI", icon: Bot },
+  { id: "memory", path: "/memory", label: "Memory", icon: Brain },
 ];
 
+function parseRoute(pathname) {
+  const clean = (pathname || "/").replace(/\/+$/, "") || "/";
+  if (clean === "/") return { view: "landing" };
+  if (clean === "/login") return { view: "login" };
+  if (clean === "/dashboard") return { view: "dashboard" };
+  if (clean === "/intake") return { view: "intake" };
+  if (clean === "/assistant") return { view: "assistant" };
+  if (clean === "/memory") return { view: "memory" };
+  const custMatch = clean.match(/^\/customers\/(\d+)$/);
+  if (custMatch) return { view: "customer", customerId: Number(custMatch[1]) };
+  return { view: "unknown" };
+}
+
 export default function App() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [tab, setTab] = useState("dashboard");
-  const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [reminder, setReminder] = useState(null);
   const [warning, setWarning] = useState("");
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoError, setDemoError] = useState("");
+
+  const navigate = useCallback((to, { replace = false } = {}) => {
+    if (window.location.pathname !== to) {
+      if (replace) {
+        window.history.replaceState({}, "", to);
+      } else {
+        window.history.pushState({}, "", to);
+      }
+    }
+    setPathname(to);
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -54,12 +86,46 @@ export default function App() {
       .finally(() => setCheckingAuth(false));
   }, [loadDashboard]);
 
+  const route = parseRoute(pathname);
+
+  // Redirect guards based on auth state
+  useEffect(() => {
+    if (checkingAuth) return;
+    if (!user) {
+      if (route.view !== "landing" && route.view !== "login") {
+        navigate(route.view === "unknown" ? "/" : "/login", { replace: true });
+      }
+    } else {
+      if (route.view === "login" || route.view === "unknown") {
+        navigate("/dashboard", { replace: true });
+      }
+    }
+  }, [checkingAuth, user, route.view, navigate]);
+
   async function handleLoginSuccess(loggedInUser) {
     setUser(loggedInUser);
-    setSelectedCustomerId(null);
-    setTab("dashboard");
     setWarning("");
     await loadDashboard();
+    navigate("/dashboard");
+  }
+
+  async function handleTryDemo() {
+    setDemoError("");
+    setDemoLoading(true);
+    try {
+      const demoUser = await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: "ramesh@kirana-demo.in",
+          password: "demo1234",
+        }),
+      });
+      await handleLoginSuccess(demoUser);
+    } catch (err) {
+      setDemoError(err.message || "Could not start demo.");
+    } finally {
+      setDemoLoading(false);
+    }
   }
 
   async function handleLogout() {
@@ -68,7 +134,7 @@ export default function App() {
     } finally {
       setUser(null);
       setDashboard(null);
-      setSelectedCustomerId(null);
+      navigate("/login");
     }
   }
 
@@ -90,18 +156,44 @@ export default function App() {
     );
   }
 
-  if (!user) {
-    return <LoginScreen onSuccess={handleLoginSuccess} />;
+  if (route.view === "landing") {
+    return (
+      <LandingPage
+        onTryDemo={handleTryDemo}
+        onGoLogin={() => navigate(user ? "/dashboard" : "/login")}
+        demoLoading={demoLoading}
+        demoError={demoError}
+      />
+    );
+  }
+
+  if (!user || route.view === "login") {
+    return (
+      <LoginScreen
+        onSuccess={handleLoginSuccess}
+        onBackHome={() => navigate("/")}
+      />
+    );
   }
 
   const customers = dashboard?.customers || [];
   const pendingCount = dashboard?.summary?.pending_confirmations || 0;
+  const activeTab =
+    route.view === "intake" || route.view === "assistant" || route.view === "memory"
+      ? route.view
+      : route.view === "dashboard"
+      ? "dashboard"
+      : null;
 
   return (
     <div className="min-h-screen bg-stone-50 pb-20 md:flex md:pb-0">
       {/* Desktop Sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-stone-200 bg-white p-4 md:flex">
-        <div className="flex items-center gap-2.5 px-2 py-1">
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          className="flex items-center gap-2.5 px-2 py-1 text-left"
+        >
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white">
             <BookOpenCheck className="h-5 w-5" />
           </div>
@@ -109,20 +201,17 @@ export default function App() {
             <div className="truncate text-sm font-bold text-stone-900">DigiKhata</div>
             <div className="truncate text-[11px] text-stone-500">{user.shop_name}</div>
           </div>
-        </div>
+        </button>
 
         <nav className="mt-6 flex-1 space-y-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active = tab === item.id && !selectedCustomerId;
+            const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  setSelectedCustomerId(null);
-                  setTab(item.id);
-                }}
+                onClick={() => navigate(item.path)}
                 className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs font-semibold transition ${
                   active
                     ? "bg-emerald-50 text-emerald-800"
@@ -163,7 +252,11 @@ export default function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Header */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
-          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="flex items-center gap-2 text-left"
+          >
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-700 text-white">
               <BookOpenCheck className="h-4 w-4" />
             </div>
@@ -171,7 +264,7 @@ export default function App() {
               <div className="text-sm font-bold leading-tight text-stone-900">{user.shop_name}</div>
               <div className="font-mono text-[10px] text-stone-400">space: user_{user.id}</div>
             </div>
-          </div>
+          </button>
           <button
             type="button"
             onClick={handleLogout}
@@ -185,33 +278,33 @@ export default function App() {
         <main className="mx-auto w-full max-w-4xl flex-1 p-4 sm:p-6">
           <StatusBanner message={warning} onDismiss={() => setWarning("")} />
 
-          {selectedCustomerId ? (
+          {route.view === "customer" ? (
             <CustomerDetailPage
-              customerId={selectedCustomerId}
-              onBack={() => setSelectedCustomerId(null)}
+              customerId={route.customerId}
+              onBack={() => navigate("/dashboard")}
               onOpenReminder={handleOpenReminder}
               onChanged={loadDashboard}
               onWarning={setWarning}
             />
-          ) : tab === "dashboard" ? (
-            <DashboardPage
-              dashboard={dashboard}
-              onOpenCustomer={(id) => setSelectedCustomerId(id)}
-              onOpenReminder={handleOpenReminder}
-              onGoIntake={() => setTab("intake")}
-              onRefresh={loadDashboard}
-              onWarning={setWarning}
-            />
-          ) : tab === "intake" ? (
+          ) : route.view === "intake" ? (
             <IntakePage
               customers={customers}
               onConfirmed={loadDashboard}
               onWarning={setWarning}
             />
-          ) : tab === "assistant" ? (
+          ) : route.view === "assistant" ? (
             <AssistantPage onWarning={setWarning} />
-          ) : (
+          ) : route.view === "memory" ? (
             <MemoryPage onDataCleared={loadDashboard} onWarning={setWarning} />
+          ) : (
+            <DashboardPage
+              dashboard={dashboard}
+              onOpenCustomer={(id) => navigate(`/customers/${id}`)}
+              onOpenReminder={handleOpenReminder}
+              onGoIntake={() => navigate("/intake")}
+              onRefresh={loadDashboard}
+              onWarning={setWarning}
+            />
           )}
         </main>
       </div>
@@ -220,15 +313,12 @@ export default function App() {
       <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 border-t border-stone-200 bg-white md:hidden">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const active = tab === item.id && !selectedCustomerId;
+          const active = activeTab === item.id;
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => {
-                setSelectedCustomerId(null);
-                setTab(item.id);
-              }}
+              onClick={() => navigate(item.path)}
               className={`relative flex flex-col items-center justify-center py-2.5 text-[11px] font-semibold ${
                 active ? "text-emerald-700" : "text-stone-500"
               }`}

@@ -12,11 +12,9 @@ import logging
 import re
 from typing import Any, Optional
 
-import httpx
-
-from ..config import settings
 from ..db import get_db
 from .geniffy_service import format_memory_prompt_block, recall_briefing
+from .llm_client import call_llm_json as _call_llm_json, select_llm_provider as _select_llm_provider
 
 logger = logging.getLogger("digikhata.extractor")
 
@@ -818,96 +816,6 @@ def _fallback_extract(raw_text: str, customers: list[dict[str, Any]]) -> dict[st
         "confirmation_reasons": reasons,
         "notes": "Parsed from Hinglish/Hindi/English retail syntax.",
     }
-
-
-def _select_llm_provider() -> Optional[str]:
-    pref = settings.llm_provider
-    if pref == "fallback":
-        return None
-    if pref in ("openai", "gemini", "anthropic"):
-        key_map = {
-            "openai": settings.openai_api_key,
-            "gemini": settings.gemini_api_key,
-            "anthropic": settings.anthropic_api_key,
-        }
-        return pref if key_map[pref] else None
-    if settings.openai_api_key:
-        return "openai"
-    if settings.gemini_api_key:
-        return "gemini"
-    if settings.anthropic_api_key:
-        return "anthropic"
-    return None
-
-
-def _call_llm_json(system_prompt: str, user_prompt: str) -> Optional[dict[str, Any]]:
-    provider = _select_llm_provider()
-    if provider is None:
-        return None
-
-    try:
-        with httpx.Client(timeout=20.0) as http:
-            if provider == "openai":
-                model = settings.llm_model or "gpt-4o-mini"
-                resp = http.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {settings.openai_api_key}"},
-                    json={
-                        "model": model,
-                        "response_format": {"type": "json_object"},
-                        "temperature": 0.1,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                    },
-                )
-                resp.raise_for_status()
-                raw = resp.json()["choices"][0]["message"]["content"]
-            elif provider == "anthropic":
-                model = settings.llm_model or "claude-3-5-haiku-latest"
-                resp = http.post(
-                    "https://api.anthropic.com/v1/messages",
-                    headers={
-                        "x-api-key": settings.anthropic_api_key,
-                        "anthropic-version": "2023-06-01",
-                    },
-                    json={
-                        "model": model,
-                        "max_tokens": 800,
-                        "temperature": 0.1,
-                        "system": system_prompt,
-                        "messages": [{"role": "user", "content": user_prompt}],
-                    },
-                )
-                resp.raise_for_status()
-                blocks = resp.json().get("content", [])
-                raw = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
-            else:  # gemini
-                model = settings.llm_model or "gemini-flash-lite-latest"
-                resp = http.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                    headers={"x-goog-api-key": settings.gemini_api_key},
-                    json={
-                        "systemInstruction": {"parts": [{"text": system_prompt}]},
-                        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-                        "generationConfig": {
-                            "temperature": 0.1,
-                            "responseMimeType": "application/json",
-                        },
-                    },
-                )
-                resp.raise_for_status()
-                raw = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-
-        # Extract JSON block safely
-        cleaned = raw.strip()
-        if cleaned.startswith("```"):
-            cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL)
-        return json.loads(cleaned)
-    except Exception as exc:
-        logger.warning("LLM extraction failed (%s); falling back to rule parser.", type(exc).__name__)
-        return None
 
 
 def extract_message(shopkeeper_id: int, raw_text: str) -> tuple[dict[str, Any], Optional[str]]:

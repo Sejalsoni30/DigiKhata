@@ -13,11 +13,8 @@ import logging
 import re
 from typing import Any, Optional
 
-import httpx
-
-from ..config import settings
 from ..db import get_db
-from .extractor import _select_llm_provider, match_customer_candidates, _load_shopkeeper_customers
+from .extractor import _load_shopkeeper_customers, match_customer_candidates
 from .geniffy_service import (
     EMPTY_BRIEFING_FALLBACK,
     format_memory_prompt_block,
@@ -32,6 +29,7 @@ from .ledger_service import (
     get_dashboard,
     utc_now_iso,
 )
+from .llm_client import call_llm_text
 
 logger = logging.getLogger("digikhata.assistant")
 
@@ -68,69 +66,19 @@ def get_chat_history(shopkeeper_id: int) -> list[dict[str, Any]]:
 
 
 def _call_llm_text(system_prompt: str, history: list[dict[str, Any]], user_message: str) -> Optional[str]:
-    provider = _select_llm_provider()
-    if provider is None:
-        return None
-    recent = [{"role": h["role"], "content": h["content"]} for h in history[-8:]]
-    try:
-        with httpx.Client(timeout=25.0) as http:
-            if provider == "openai":
-                model = settings.llm_model or "gpt-4o-mini"
-                resp = http.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {settings.openai_api_key}"},
-                    json={
-                        "model": model,
-                        "temperature": 0.2,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            *recent,
-                            {"role": "user", "content": user_message},
-                        ],
-                    },
-                )
-                resp.raise_for_status()
-                return str(resp.json()["choices"][0]["message"]["content"]).strip()
-            if provider == "anthropic":
-                model = settings.llm_model or "claude-3-5-haiku-latest"
-                resp = http.post(
-                    "https://api.anthropic.com/v1/messages",
-                    headers={
-                        "x-api-key": settings.anthropic_api_key,
-                        "anthropic-version": "2023-06-01",
-                    },
-                    json={
-                        "model": model,
-                        "max_tokens": 900,
-                        "temperature": 0.2,
-                        "system": system_prompt,
-                        "messages": [*recent, {"role": "user", "content": user_message}],
-                    },
-                )
-                resp.raise_for_status()
-                blocks = resp.json().get("content", [])
-                return "".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
-            # gemini
-            model = settings.llm_model or "gemini-flash-lite-latest"
-            contents = [
-                {"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]}
-                for m in recent
-            ]
-            contents.append({"role": "user", "parts": [{"text": user_message}]})
-            resp = http.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": settings.gemini_api_key},
-                json={
-                    "systemInstruction": {"parts": [{"text": system_prompt}]},
-                    "contents": contents,
-                    "generationConfig": {"temperature": 0.2},
-                },
-            )
-            resp.raise_for_status()
-            return str(resp.json()["candidates"][0]["content"]["parts"][0]["text"]).strip()
-    except Exception as exc:
-        logger.warning("Assistant LLM call failed (%s); using ledger-grounded responder.", type(exc).__name__)
-        return None
+    recent = [
+        {"role": str(h["role"]), "content": str(h["content"])}
+        for h in history[-8:]
+    ]
+    return call_llm_text(
+        system_prompt,
+        [*recent, {"role": "user", "content": user_message}],
+        temperature=0.2,
+        max_tokens=900,
+        timeout=25.0,
+        json_mode=False,
+        operation="chat",
+    )
 
 
 def _deterministic_grounded_reply(

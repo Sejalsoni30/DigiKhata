@@ -531,6 +531,30 @@ def record_confirmed_message(
     now_iso = utc_now_iso()
 
     with get_db() as conn:
+        if intake_id is not None:
+            claim = conn.execute(
+                """
+                UPDATE intake_messages
+                SET status = 'confirmed'
+                WHERE id = ? AND shopkeeper_id = ? AND status = 'pending'
+                """,
+                (intake_id, shopkeeper_id),
+            )
+            if claim.rowcount == 0:
+                existing_intake = conn.execute(
+                    "SELECT status FROM intake_messages WHERE id = ? AND shopkeeper_id = ?",
+                    (intake_id, shopkeeper_id),
+                ).fetchone()
+                if existing_intake is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="Intake message not found.",
+                    )
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="This intake message has already been confirmed or dismissed.",
+                )
+
         if customer_id is not None:
             cust_row = _assert_customer_belongs(conn, shopkeeper_id, customer_id)
             resolved_customer_id = int(cust_row["id"])
@@ -696,11 +720,11 @@ def record_confirmed_message(
                 ),
             )
 
-        if intake_id is not None:
+        if intake_id is not None and resolved_customer_id is not None:
             conn.execute(
                 """
                 UPDATE intake_messages
-                SET status = 'confirmed', customer_id = COALESCE(?, customer_id)
+                SET customer_id = COALESCE(?, customer_id)
                 WHERE id = ? AND shopkeeper_id = ?
                 """,
                 (resolved_customer_id, intake_id, shopkeeper_id),

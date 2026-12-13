@@ -79,7 +79,7 @@ export default function AssistantPage({ onWarning }) {
   const quickPrompts = QUICK_PROMPTS_BY_LANG[lang] || QUICK_PROMPTS_BY_LANG.en;
 
   return (
-    <div className="flex h-[calc(100vh-11rem)] flex-col rounded-2xl border border-stone-200 bg-white shadow-sm sm:h-[calc(100vh-8.5rem)]">
+    <div className="flex h-[calc(100dvh-11rem)] min-h-[420px] flex-col rounded-2xl border border-stone-200 bg-white shadow-sm sm:h-[calc(100dvh-8rem)]">
       <div className="border-b border-stone-100 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -98,14 +98,14 @@ export default function AssistantPage({ onWarning }) {
           </div>
         </div>
 
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {quickPrompts.map((q) => (
             <button
               key={q}
               type="button"
               disabled={sending}
               onClick={() => sendMessage(q)}
-              className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:border-emerald-400 hover:bg-emerald-50"
+              className="shrink-0 whitespace-nowrap rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-medium text-stone-700 hover:border-emerald-400 hover:bg-emerald-50"
             >
               {q}
             </button>

@@ -310,14 +310,25 @@ export default function ConfirmCard({
           </div>
 
           {items.map((it, idx) => (
-            <div key={idx} className="grid grid-cols-12 items-center gap-1.5">
+            <div
+              key={idx}
+              className="grid grid-cols-12 items-center gap-1.5 rounded-xl border border-stone-100 bg-stone-50/60 p-2 sm:border-0 sm:bg-transparent sm:p-0"
+            >
               <input
                 type="text"
                 value={it.name}
                 onChange={(e) => updateItem(idx, "name", e.target.value)}
                 placeholder="Item"
-                className="col-span-5 rounded-xl border border-stone-300 px-2.5 py-1.5 text-sm outline-none focus:border-emerald-600"
+                className="col-span-10 rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-emerald-600 sm:col-span-5 sm:py-1.5"
               />
+              <button
+                type="button"
+                onClick={() => removeItem(idx)}
+                className="col-span-2 flex justify-center rounded-lg p-2 text-stone-400 hover:bg-stone-100 hover:text-rose-600 sm:order-last sm:col-span-1 sm:p-1.5"
+                aria-label="Remove item"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
               <input
                 type="number"
                 step="any"
@@ -325,14 +336,14 @@ export default function ConfirmCard({
                 value={it.qty}
                 onChange={(e) => updateItem(idx, "qty", e.target.value)}
                 placeholder="Qty"
-                className="col-span-2 rounded-xl border border-stone-300 px-2 py-1.5 text-sm tabular-nums outline-none focus:border-emerald-600"
+                className="col-span-4 rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-sm tabular-nums outline-none focus:border-emerald-600 sm:col-span-2 sm:px-2 sm:py-1.5"
               />
               <input
                 type="text"
                 value={it.unit}
                 onChange={(e) => updateItem(idx, "unit", e.target.value)}
                 placeholder="Unit"
-                className="col-span-2 rounded-xl border border-stone-300 px-2 py-1.5 text-sm outline-none focus:border-emerald-600"
+                className="col-span-4 rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-sm outline-none focus:border-emerald-600 sm:col-span-2 sm:px-2 sm:py-1.5"
               />
               <input
                 type="number"
@@ -341,18 +352,10 @@ export default function ConfirmCard({
                 value={it.line_total}
                 onChange={(e) => updateItem(idx, "line_total", e.target.value)}
                 placeholder="₹ Total"
-                className={`col-span-2 rounded-xl border px-2 py-1.5 text-sm tabular-nums outline-none focus:border-emerald-600 ${
-                  it.line_total === "" ? "border-amber-400 bg-amber-50/50" : "border-stone-300"
+                className={`col-span-4 rounded-xl border px-2.5 py-2 text-sm tabular-nums outline-none focus:border-emerald-600 sm:col-span-2 sm:px-2 sm:py-1.5 ${
+                  it.line_total === "" ? "border-amber-400 bg-amber-50/80" : "border-stone-300 bg-white"
                 }`}
               />
-              <button
-                type="button"
-                onClick={() => removeItem(idx)}
-                className="col-span-1 flex justify-center rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-rose-600"
-                aria-label="Remove item"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
             </div>
           ))}
 
@@ -396,23 +399,23 @@ export default function ConfirmCard({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
           onClick={() => setShowJson((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+          className="inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-800 sm:justify-start"
         >
           <Code2 className="h-3.5 w-3.5" />
           {showJson ? "Hide JSON" : "View Extracted JSON"}
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {onDismiss && (
             <button
               type="button"
               disabled={busy}
               onClick={() => onDismiss(intakeId)}
-              className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50"
+              className="flex-1 rounded-xl border border-stone-200 px-3.5 py-2.5 text-xs font-semibold text-stone-600 hover:bg-stone-50 sm:flex-none sm:py-2"
             >
               Dismiss
             </button>
@@ -420,7 +423,7 @@ export default function ConfirmCard({
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60 sm:flex-none sm:py-2"
           >
             <CheckCircle2 className="h-4 w-4" />
             {busy

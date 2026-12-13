@@ -209,7 +209,7 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
             <button
               type="submit"
               disabled={extracting || !message.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50 sm:w-auto sm:py-2"
             >
               <Send className="h-3.5 w-3.5" />
               {extracting ? t("extractingBtn") : t("extractBtn")}
@@ -223,13 +223,13 @@ export default function IntakePage({ customers, onConfirmed, onWarning }) {
               <div className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
                 {t("sampleMessagesHeading")}
               </div>
-              <div className="flex flex-wrap gap-1">
+              <div className="no-scrollbar flex gap-1 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {SAMPLE_LANG_TABS.map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setSampleLangFilter(tab.id)}
-                    className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold transition ${
+                    className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition sm:px-2 sm:py-0.5 ${
                       sampleLangFilter === tab.id
                         ? "bg-emerald-700 text-white"
                         : "bg-stone-100 text-stone-600 hover:bg-stone-200"

@@ -243,26 +243,28 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">
-              <BookOpenCheck className="h-5 w-5" />
+      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm sm:h-9 sm:w-9">
+              <BookOpenCheck className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-stone-900">DigiKhata</span>
+            <div className="min-w-0">
+              <span className="truncate text-sm font-bold tracking-tight text-stone-900 sm:text-base">
+                DigiKhata
+              </span>
               <span className="ml-2 hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 sm:inline-block">
                 SQLite + Geniffy Memory
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageSwitcher compact />
             <button
               type="button"
               onClick={onGoLogin}
-              className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100"
+              className="whitespace-nowrap rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-100 sm:px-3.5 sm:py-2"
             >
               {t("login")}
             </button>
@@ -270,7 +272,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
               type="button"
               onClick={onTryDemo}
               disabled={demoLoading}
-              className="rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60"
+              className="whitespace-nowrap rounded-xl bg-emerald-700 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-60 sm:px-3.5 sm:py-2"
             >
               {demoLoading ? t("openingDemo") : t("tryDemo")}
             </button>
@@ -374,13 +376,13 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
           </div>
 
           {/* Scenario Selector Pills */}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {DEMO_SCENARIOS.map((sc) => (
               <button
                 key={sc.id}
                 type="button"
                 onClick={() => selectScenario(sc)}
-                className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                   selectedId === sc.id
                     ? "border-emerald-700 bg-emerald-700 text-white shadow-sm"
                     : "border-stone-200 bg-stone-50 text-stone-700 hover:border-emerald-400 hover:bg-emerald-50/60"
@@ -482,12 +484,12 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
                     {scenario.items.map((it, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs"
                       >
-                        <span className="font-semibold text-stone-800">
+                        <span className="min-w-0 flex-1 font-semibold text-stone-800">
                           {it.qty} {it.unit} {it.name}
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <span className="text-stone-400">₹</span>
                           <input
                             type="number"
@@ -529,7 +531,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
             <div className="space-y-4 lg:col-span-5">
               {/* Computed Ledger Card */}
               <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
                       Live SQLite Khata (Simulated)
@@ -593,7 +595,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
 
               {/* Geniffy Memory & Assistant Quick Peek */}
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
                     <Brain className="h-4 w-4 text-emerald-700" />
                     Geniffy Memory (space: user_1)

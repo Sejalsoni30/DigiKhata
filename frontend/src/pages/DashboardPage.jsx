@@ -280,14 +280,14 @@ export default function DashboardPage({
           </button>
         </form>
 
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {QUICK_CHIPS.map((chip) => (
             <button
               key={chip}
               type="button"
               disabled={extractingQuick}
               onClick={() => handleQuickExtract(chip)}
-              className="rounded-lg border border-emerald-200/80 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-700 transition hover:border-emerald-500 hover:bg-emerald-50"
+              className="shrink-0 whitespace-nowrap rounded-lg border border-emerald-200/80 bg-white px-2.5 py-1.5 text-[11px] font-medium text-stone-700 transition hover:border-emerald-500 hover:bg-emerald-50 sm:py-1"
             >
               ⚡ {chip}
             </button>
@@ -325,26 +325,26 @@ export default function DashboardPage({
       {/* Who Owes What */}
       <section className="rounded-2xl border border-stone-200 bg-white shadow-sm">
         <div className="space-y-3 border-b border-stone-100 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-emerald-700" />
               <h2 className="text-sm font-bold text-stone-900">Who Owes What (Sorted)</h2>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-400" />
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <div className="relative min-w-0 flex-1 sm:flex-initial">
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-stone-400 sm:top-2" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("searchCustomers")}
-                  className="w-36 rounded-xl border border-stone-200 py-1.5 pl-8 pr-2.5 text-xs outline-none focus:border-emerald-600 sm:w-52"
+                  className="w-full rounded-xl border border-stone-200 py-2 pl-8 pr-2.5 text-xs outline-none focus:border-emerald-600 sm:w-52 sm:py-1.5"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddCustomer((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-stone-200 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 sm:py-1.5"
               >
                 <Plus className="h-3.5 w-3.5" /> {t("addCustomer")}
               </button>
@@ -442,7 +442,7 @@ export default function DashboardPage({
                   key={c.id}
                   className="p-3.5 transition hover:bg-stone-50/80 sm:px-4"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <button
                       type="button"
                       onClick={() => onOpenCustomer(c.id)}
@@ -451,7 +451,7 @@ export default function DashboardPage({
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-semibold text-stone-900">{c.name}</span>
                         {isOverdue && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
                             <Clock className="h-2.5 w-2.5" />
                             {c.days_since_last_payment}d overdue
                           </span>
@@ -465,7 +465,7 @@ export default function DashboardPage({
                       </div>
                     </button>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end sm:gap-1.5">
                       {c.balance > 0 && (
                         <>
                           <button
@@ -483,11 +483,11 @@ export default function DashboardPage({
                           <button
                             type="button"
                             onClick={() => onOpenReminder(c.id)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                            className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 sm:px-2"
                             title="Draft polite payment reminder"
                           >
                             <BellRing className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">{t("remindBtn")}</span>
+                            <span>{t("remindBtn")}</span>
                           </button>
                         </>
                       )}
@@ -601,7 +601,7 @@ export default function DashboardPage({
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/50 p-0 sm:items-center sm:p-4">
           <form
             onSubmit={handleQuickPaySubmit}
-            className="animate-fade-slide w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+            className="animate-fade-slide max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5"
           >
             <h3 className="text-base font-bold text-stone-900">
               Record Payment — {payTarget.name}

@@ -374,17 +374,17 @@ export function LanguageSwitcher({ compact = false }) {
 
   if (compact) {
     return (
-      <div className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1">
-        <Languages className="h-3.5 w-3.5 text-emerald-700" />
+      <div className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5">
+        <Languages className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
         <select
           aria-label="Select app language"
           value={lang}
           onChange={(e) => setLang(e.target.value)}
-          className="bg-transparent text-[11px] font-semibold text-stone-700 outline-none"
+          className="max-w-[74px] bg-transparent text-[11px] font-semibold text-stone-700 outline-none"
         >
           {LANGUAGE_OPTIONS.map((opt) => (
             <option key={opt.code} value={opt.code}>
-              {opt.label}
+              {opt.short}
             </option>
           ))}
         </select>

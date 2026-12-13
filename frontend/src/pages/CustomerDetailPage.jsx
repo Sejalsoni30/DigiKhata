@@ -216,7 +216,7 @@ export default function CustomerDetailPage({
                 </button>
               ))}
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="number"
                 step="any"
@@ -225,14 +225,14 @@ export default function CustomerDetailPage({
                 value={payAmount}
                 onChange={(e) => setPayAmount(e.target.value)}
                 placeholder="₹ Amount"
-                className="w-28 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs tabular-nums outline-none focus:border-emerald-600"
+                className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs tabular-nums outline-none focus:border-emerald-600 sm:w-28 sm:py-1.5"
               />
               <input
                 type="text"
                 value={payNote}
                 onChange={(e) => setPayNote(e.target.value)}
                 placeholder="Note (UPI / Cash)"
-                className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-emerald-600"
+                className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-600 sm:py-1.5"
               />
             </div>
             <button
@@ -264,11 +264,11 @@ export default function CustomerDetailPage({
 
             {showAdjForm && (
               <form onSubmit={handleAdjustmentSubmit} className="mt-2 space-y-2">
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <select
                     value={adjDirection}
                     onChange={(e) => setAdjDirection(e.target.value)}
-                    className="rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-xs outline-none"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs outline-none sm:w-auto sm:py-1.5"
                   >
                     <option value="credit">Reduce Udhaar (Credit)</option>
                     <option value="debit">Increase Udhaar (Debit)</option>
@@ -281,7 +281,7 @@ export default function CustomerDetailPage({
                     value={adjAmount}
                     onChange={(e) => setAdjAmount(e.target.value)}
                     placeholder="₹ Amount"
-                    className="w-28 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-xs tabular-nums outline-none"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-2.5 py-2 text-xs tabular-nums outline-none sm:w-28 sm:py-1.5"
                   />
                 </div>
                 <input
@@ -340,7 +340,7 @@ export default function CustomerDetailPage({
                     {formatDateTime(le.created_at)}
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-right">
                   <div
                     className={`text-sm font-bold tabular-nums ${
                       le.direction === "debit" ? "text-amber-800" : "text-emerald-700"

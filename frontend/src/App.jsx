@@ -249,7 +249,7 @@ export default function App() {
       : null;
 
   return (
-    <div className="min-h-screen bg-stone-50 pb-20 md:flex md:pb-0">
+    <div className="min-h-screen overflow-x-hidden bg-stone-50 pb-24 md:flex md:pb-0">
       {/* Desktop Sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-stone-200 bg-white p-4 md:flex">
         <button
@@ -337,33 +337,44 @@ export default function App() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
         {/* Mobile Header */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-stone-200 bg-white/95 px-3 py-2.5 backdrop-blur md:hidden">
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="flex items-center gap-2 text-left"
+            className="flex min-w-0 flex-1 items-center gap-2 text-left"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-700 text-white">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
               <BookOpenCheck className="h-4 w-4" />
             </div>
-            <div>
-              <div className="text-sm font-bold leading-tight text-stone-900">{user.shop_name}</div>
-              <div className="font-mono text-[10px] text-stone-400">space: user_{user.id}</div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-bold leading-tight text-stone-900">
+                {user.shop_name}
+              </div>
+              <div className="flex items-center gap-1.5 font-mono text-[10px] text-stone-400">
+                <span className="truncate">space: user_{user.id}</span>
+                {cloudSync && (
+                  <Cloud
+                    className={`h-3 w-3 shrink-0 ${
+                      cloudSync.status === "synced" ? "text-emerald-600" : "text-amber-500"
+                    }`}
+                  />
+                )}
+              </div>
             </div>
           </button>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <LanguageSwitcher compact />
             {(user.email === "ramesh@kirana-demo.in" || user.email === "sunita@provision-demo.in") && (
               <button
                 type="button"
                 onClick={handleSwitchDemoShop}
-                className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800"
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-semibold text-emerald-800"
                 title="Switch demo shopkeeper"
               >
                 <ArrowLeftRight className="h-3.5 w-3.5" />
-                {user.id === 1 ? "user_2" : "user_1"}
+                <span>{user.id === 1 ? "user_2" : "user_1"}</span>
               </button>
             )}
             <button
@@ -377,7 +388,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-4xl flex-1 p-4 sm:p-6">
+        <main className="mx-auto w-full max-w-4xl flex-1 p-3 sm:p-6">
           <StatusBanner message={warning} onDismiss={() => setWarning("")} />
 
           {route.view === "customer" ? (
@@ -417,7 +428,7 @@ export default function App() {
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 border-t border-stone-200 bg-white md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-4 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -426,17 +437,19 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => navigate(item.path)}
-              className={`relative flex flex-col items-center justify-center py-2.5 text-[11px] font-semibold ${
+              className={`flex min-w-0 flex-col items-center justify-center px-1 py-2 text-[11px] font-semibold ${
                 active ? "text-emerald-700" : "text-stone-500"
               }`}
             >
-              <Icon className="h-5 w-5" />
-              <span className="mt-0.5">{t(item.labelKey)}</span>
-              {item.id === "intake" && pendingCount > 0 && (
-                <span className="absolute right-4 top-1.5 rounded-full bg-amber-400 px-1.5 text-[9px] font-bold text-stone-950">
-                  {pendingCount}
-                </span>
-              )}
+              <span className="relative inline-flex">
+                <Icon className="h-5 w-5" />
+                {item.id === "intake" && pendingCount > 0 && (
+                  <span className="absolute -right-2.5 -top-1.5 rounded-full bg-amber-400 px-1.5 text-[9px] font-bold leading-4 text-stone-950">
+                    {pendingCount}
+                  </span>
+                )}
+              </span>
+              <span className="mt-0.5 truncate max-w-full">{t(item.labelKey)}</span>
             </button>
           );
         })}

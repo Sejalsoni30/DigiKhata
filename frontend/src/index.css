@@ -12,7 +12,20 @@
 
   body {
     font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: #faf8f3;
   }
+}
+
+/* Light Indian Bahi-Khata ruled ledger paper + warm emerald/saffron ambient glow */
+.khata-ledger-bg {
+  background-color: #faf8f3;
+  background-image:
+    radial-gradient(circle at 14% 10%, rgba(16, 185, 129, 0.11) 0%, transparent 42%),
+    radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.1) 0%, transparent 40%),
+    radial-gradient(circle at 50% 62%, rgba(5, 150, 105, 0.05) 0%, transparent 52%),
+    linear-gradient(to right, rgba(217, 119, 6, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(4, 120, 87, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
 }
 
 .tabular-nums {

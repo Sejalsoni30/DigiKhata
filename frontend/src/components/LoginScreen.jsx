@@ -138,8 +138,8 @@ export default function LoginScreen({ onSuccess, onBackHome }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-stone-50 px-4 py-8">
-      <div className="w-full max-w-md rounded-3xl border border-stone-200 bg-white p-6 shadow-md sm:p-8">
+    <div className="khata-ledger-bg flex min-h-screen flex-col items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md rounded-3xl border border-stone-200/90 bg-white/95 p-6 shadow-lg backdrop-blur-sm sm:p-8">
         <div className="mb-4 flex items-center justify-between gap-2">
           {onBackHome ? (
             <button

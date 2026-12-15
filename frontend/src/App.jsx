@@ -213,7 +213,7 @@ export default function App() {
 
   if (checkingAuth) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-stone-50 text-xs text-stone-500">
+      <div className="khata-ledger-bg flex min-h-screen items-center justify-center text-xs text-stone-500">
         {t("loadingApp")}
       </div>
     );
@@ -249,7 +249,7 @@ export default function App() {
       : null;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-stone-50 pb-24 md:flex md:pb-0">
+    <div className="khata-ledger-bg min-h-screen overflow-x-hidden pb-24 md:flex md:pb-0">
       {/* Desktop Sidebar */}
       <aside className="hidden w-60 shrink-0 flex-col border-r border-stone-200 bg-white p-4 md:flex">
         <button

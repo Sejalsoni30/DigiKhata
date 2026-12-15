@@ -241,7 +241,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
+    <div className="khata-ledger-bg min-h-screen overflow-x-hidden text-stone-900">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
@@ -280,10 +280,47 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+      <main className="relative mx-auto max-w-6xl overflow-x-hidden px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+        {/* Decorative light Khata & WhatsApp floating cards (desktop framing, zero text overlap) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-2 top-8 hidden w-44 -rotate-3 rounded-2xl border border-emerald-200/80 bg-white/85 p-3 shadow-sm backdrop-blur-sm lg:block xl:left-4 xl:w-52"
+        >
+          <div className="flex items-center justify-between text-[10px] font-semibold text-emerald-700">
+            <span>WhatsApp Order</span>
+            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px]">Hinglish</span>
+          </div>
+          <p className="mt-1.5 text-[11px] font-medium text-stone-700">
+            &ldquo;bhaiya 2 kg atta, 1 litre tel likh lena&rdquo;
+          </p>
+          <div className="mt-1.5 flex items-center justify-between text-[10px] text-amber-800">
+            <span>Udhaar Pending</span>
+            <span className="font-bold">? ₹ Price</span>
+          </div>
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2 top-10 hidden w-44 rotate-3 rounded-2xl border border-amber-200/80 bg-white/85 p-3 shadow-sm backdrop-blur-sm lg:block xl:right-4 xl:w-52"
+        >
+          <div className="flex items-center justify-between text-[10px] font-semibold text-amber-800">
+            <span>SQLite Khata</span>
+            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] text-emerald-800">
+              Verified
+            </span>
+          </div>
+          <div className="mt-1.5 flex items-baseline justify-between">
+            <span className="text-xs font-bold text-stone-800">R.K. Sharma</span>
+            <span className="text-xs font-bold tabular-nums text-emerald-700">₹900</span>
+          </div>
+          <p className="mt-1 text-[10px] text-stone-500">
+            Memory: aka Sharma uncle · settles 5th
+          </p>
+        </div>
+
         {/* Hero Section */}
-        <section className="mx-auto max-w-3xl text-center">
-          <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+        <section className="relative z-10 mx-auto max-w-3xl text-center">
+          <div className="mx-auto inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
             <Sparkles className="h-3.5 w-3.5" />
             English · हिन्दी · Hinglish · मराठी · ગુજરાતી
           </div>
@@ -328,7 +365,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
         </section>
 
         {/* Three Feature Cards */}
-        <section className="mt-10 grid gap-4 sm:grid-cols-3">
+        <section className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[
             { title: t("feature1Title"), description: t("feature1Desc"), icon: MessageSquareText },
             { title: t("feature2Title"), description: t("feature2Desc"), icon: IndianRupee },
@@ -353,7 +390,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
         </section>
 
         {/* Interactive Live Playground on "/" */}
-        <section className="mt-12 rounded-3xl border border-stone-200 bg-white p-4 shadow-lg sm:p-6">
+        <section className="mt-12 overflow-hidden rounded-3xl border border-stone-200 bg-white p-4 shadow-lg sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -393,9 +430,9 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
             ))}
           </div>
 
-          <div className="mt-5 grid gap-5 lg:grid-cols-12">
+          <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Left: Simulated WhatsApp Phone + Confirm Card */}
-            <div className="space-y-4 lg:col-span-7">
+            <div className="min-w-0 space-y-4 lg:col-span-7">
               {/* WhatsApp Chat Mockup */}
               <div className="overflow-hidden rounded-2xl border border-stone-200 bg-[#efeae2] shadow-inner">
                 <div className="flex items-center justify-between bg-[#075e54] px-4 py-2.5 text-white">
@@ -528,7 +565,7 @@ export default function LandingPage({ onTryDemo, onGoLogin, demoLoading, demoErr
             </div>
 
             {/* Right: Live Digital Khata + Geniffy Memory + Reminder */}
-            <div className="space-y-4 lg:col-span-5">
+            <div className="min-w-0 space-y-4 lg:col-span-5">
               {/* Computed Ledger Card */}
               <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
